@@ -1,4 +1,4 @@
-import { Link } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 import {
     Award,
     CalendarClock,
@@ -27,6 +27,7 @@ import {
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
 
+// Menu untuk Admin dan Super Admin
 const entries: NavEntry[] = [
     { title: 'Dashboard', href: '/admin', icon: LayoutGrid },
     {
@@ -50,10 +51,20 @@ const entries: NavEntry[] = [
         ],
     },
     { title: 'Pengaturan', href: '/admin/pengaturan', icon: Settings },
+];
+
+// Menu khusus Super Admin
+const superAdminEntries: NavEntry[] = [
     { title: 'Log Aktivitas', href: '/admin/log', icon: ScrollText },
 ];
 
 export function AppSidebar() {
+    const { auth } = usePage<{ auth: { user: { role?: string } | null } }>().props;
+    const role = auth.user?.role;
+
+    const visibleEntries: NavEntry[] =
+        role === 'superadmin' ? [...entries, ...superAdminEntries] : entries;
+
     return (
         <Sidebar collapsible="icon" variant="sidebar">
             <SidebarHeader className="pb-6">
@@ -77,7 +88,7 @@ export function AppSidebar() {
             </SidebarHeader>
 
             <SidebarContent>
-                <NavGroups entries={entries} />
+                <NavGroups entries={visibleEntries} />
             </SidebarContent>
 
             <SidebarFooter>
