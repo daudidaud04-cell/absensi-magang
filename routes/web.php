@@ -102,6 +102,11 @@ Route::middleware('auth')->group(function () {
     // BARU: khusus Super Admin
     Route::middleware('role:superadmin')->prefix('admin')->group(function () {
         Route::get('/log', [Admin\ActivityLogController::class, 'index']);
+
+        Route::get('/pengguna', [Admin\PenggunaController::class, 'index']);
+        Route::post('/pengguna', [Admin\PenggunaController::class, 'store']);
+        Route::put('/pengguna/{user}', [Admin\PenggunaController::class, 'update']);
+        Route::delete('/pengguna/{user}', [Admin\PenggunaController::class, 'destroy']);
     });
 });
 

@@ -12,6 +12,7 @@ import {
     PencilLine,
     ScrollText,
     Settings,
+    UserCog,
     Users,
 } from 'lucide-react';
 import { NavGroups } from '@/components/nav-groups';
@@ -55,6 +56,7 @@ const entries: NavEntry[] = [
 
 // Menu khusus Super Admin
 const superAdminEntries: NavEntry[] = [
+    { title: 'Kelola Pengguna', href: '/admin/pengguna', icon: UserCog },
     { title: 'Log Aktivitas', href: '/admin/log', icon: ScrollText },
 ];
 
