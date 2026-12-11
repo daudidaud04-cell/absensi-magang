@@ -120,6 +120,7 @@ class User extends Authenticatable
             'start_date' => 'date:Y-m-d',
             'end_date' => 'date:Y-m-d',
             'certificate_date' => 'date:Y-m-d',
+            'is_active' => 'boolean',
         ];
     }
 

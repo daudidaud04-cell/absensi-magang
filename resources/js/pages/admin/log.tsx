@@ -69,11 +69,11 @@ const isDiff = (v: unknown): v is { dari: unknown; menjadi: unknown } =>
     typeof v === 'object' && v !== null && 'dari' in v && 'menjadi' in v;
 
 function aksiStyle(action: string) {
-    if (/dihapus|dibatalkan|ditolak/.test(action)) {
+    if (/dihapus|dibatalkan|ditolak|dinonaktifkan/.test(action)) {
         return 'bg-red-100 text-red-800 ring-1 ring-red-200';
     }
 
-    if (/dibuat|dicatat|disetujui/.test(action)) {
+    if (/dibuat|dicatat|disetujui|diaktifkan/.test(action)) {
         return 'bg-green-100 text-green-800 ring-1 ring-green-200';
     }
 

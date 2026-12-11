@@ -26,6 +26,7 @@ class PenggunaController extends Controller
                 'name' => $u->name,
                 'email' => $u->email,
                 'role' => $u->role,
+                'aktif' => (bool) $u->is_active,
                 'dibuat' => $u->created_at?->format('Y-m-d'),
             ]);
 
@@ -37,12 +38,13 @@ class PenggunaController extends Controller
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email'],
-            'password' => ['required', 'string', 'min:8'],
+            'password' => ['required', 'string', 'min:8', 'confirmed'],
             'role' => ['required', Rule::in(self::ROLES)],
         ]);
 
         $user = new User(Arr::only($data, ['name', 'email', 'password']));
         $user->role = $data['role'];
+        $user->is_active = true;
         $user->email_verified_at = now();
         $user->save();
 
@@ -63,12 +65,18 @@ class PenggunaController extends Controller
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
-            'password' => ['nullable', 'string', 'min:8'],
+            'password' => ['nullable', 'string', 'min:8', 'confirmed'],
             'role' => ['required', Rule::in(self::ROLES)],
         ]);
 
+        $turunRole = $user->role === 'superadmin' && $data['role'] !== 'superadmin';
+
         if ($user->id === $request->user()->id && $data['role'] !== $user->role) {
             return back()->withErrors(['role' => 'Anda tidak dapat mengubah role akun sendiri.']);
+        }
+
+        if ($turunRole && $this->sisaSuperAdminAktif($user) === 0) {
+            return back()->withErrors(['role' => 'Tidak dapat menurunkan Super Admin aktif terakhir.']);
         }
 
         $user->fill(Arr::only($data, ['name', 'email']));
@@ -96,23 +104,40 @@ class PenggunaController extends Controller
         return back()->with('success', 'Akun berhasil diperbarui.');
     }
 
-    public function destroy(Request $request, User $user)
+    public function status(Request $request, User $user)
     {
         abort_unless(in_array($user->role, self::ROLES, true), 404);
 
         if ($user->id === $request->user()->id) {
-            return back()->with('error', 'Anda tidak dapat menghapus akun sendiri.');
+            return back()->with('error', 'Anda tidak dapat menonaktifkan akun sendiri.');
         }
 
+        if ($user->is_active && $user->role === 'superadmin' && $this->sisaSuperAdminAktif($user) === 0) {
+            return back()->with('error', 'Tidak dapat menonaktifkan Super Admin aktif terakhir.');
+        }
+
+        $user->is_active = ! $user->is_active;
+        $user->save();
+
+        $aktif = $user->is_active;
+
         ActivityLogger::log(
-            'pengguna.dihapus',
-            "Menghapus akun {$user->role} {$user->name}",
+            $aktif ? 'pengguna.diaktifkan' : 'pengguna.dinonaktifkan',
+            ($aktif ? 'Mengaktifkan' : 'Menonaktifkan')." akun {$user->role} {$user->name}",
             $user,
             ['email' => $user->email, 'role' => $user->role],
         );
 
-        $user->delete();
+        return back()->with('success', $aktif ? 'Akun diaktifkan.' : 'Akun dinonaktifkan.');
+    }
 
-        return back()->with('success', 'Akun berhasil dihapus.');
+    /** Jumlah Super Admin aktif selain akun yang sedang disentuh. */
+    private function sisaSuperAdminAktif(User $kecuali): int
+    {
+        return User::query()
+            ->where('role', 'superadmin')
+            ->where('is_active', true)
+            ->where('id', '!=', $kecuali->id)
+            ->count();
     }
 }

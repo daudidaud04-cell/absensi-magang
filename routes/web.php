@@ -2,6 +2,7 @@
 
 use Inertia\Inertia;
 use App\Http\Middleware\EnsureWorkday;
+use App\Http\Middleware\EnsureActive;
 use App\Http\Controllers\Admin;
 use App\Http\Controllers\AbsensiController;
 use App\Http\Controllers\FileController;
@@ -12,7 +13,7 @@ use Illuminate\Support\Facades\Route;
 // Halaman utama
 Route::get('/', fn () => redirect('/dashboard'))->name('home');
 
-Route::middleware('auth')->group(function () {
+Route::middleware(['auth', EnsureActive::class])->group(function () {
 
     // Dashboard sesuai peran pengguna (DIUBAH: admin & superadmin ke /admin)
     Route::get('/dashboard', fn (Request $r) => redirect(
@@ -99,15 +100,15 @@ Route::middleware('auth')->group(function () {
         // Route /log DIPINDAH ke group Super Admin di bawah
     });
 
-    // BARU: khusus Super Admin
-    Route::middleware('role:superadmin')->prefix('admin')->group(function () {
-        Route::get('/log', [Admin\ActivityLogController::class, 'index']);
+   // Khusus Super Admin
+Route::middleware('role:superadmin')->prefix('admin')->group(function () {
+    Route::get('/log', [Admin\ActivityLogController::class, 'index']);
 
-        Route::get('/pengguna', [Admin\PenggunaController::class, 'index']);
-        Route::post('/pengguna', [Admin\PenggunaController::class, 'store']);
-        Route::put('/pengguna/{user}', [Admin\PenggunaController::class, 'update']);
-        Route::delete('/pengguna/{user}', [Admin\PenggunaController::class, 'destroy']);
-    });
+    Route::get('/pengguna', [Admin\PenggunaController::class, 'index']);
+    Route::post('/pengguna', [Admin\PenggunaController::class, 'store']);
+    Route::put('/pengguna/{user}', [Admin\PenggunaController::class, 'update']);
+    Route::patch('/pengguna/{user}/status', [Admin\PenggunaController::class, 'status']);
+});
 });
 
 require __DIR__.'/settings.php';
