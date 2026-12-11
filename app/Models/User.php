@@ -133,7 +133,7 @@ class User extends Authenticatable
         return $this->hasMany(LeaveRequest::class);
     }
 
-        public function serahTerima(): HasOne
+    public function serahTerima(): HasOne
     {
         return $this->hasOne(SerahTerimaSertifikat::class, 'user_id');
     }
@@ -148,9 +148,16 @@ class User extends Authenticatable
         return $this->belongsTo(Division::class);
     }
 
+    // BARU: khusus Super Admin
+    public function isSuperAdmin(): bool
+    {
+        return $this->role === 'superadmin';
+    }
+
+    // DIUBAH: Admin dan Super Admin sama-sama boleh memakai fitur admin
     public function isAdmin(): bool
     {
-        return $this->role === 'admin';
+        return in_array($this->role, ['admin', 'superadmin'], true);
     }
 
     public function getStatusMagangAttribute(): string

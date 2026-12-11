@@ -14,9 +14,9 @@ Route::get('/', fn () => redirect('/dashboard'))->name('home');
 
 Route::middleware('auth')->group(function () {
 
-    // Dashboard sesuai peran pengguna
+    // Dashboard sesuai peran pengguna (DIUBAH: admin & superadmin ke /admin)
     Route::get('/dashboard', fn (Request $r) => redirect(
-        $r->user()->role === 'admin' ? '/admin' : '/absensi'
+        $r->user()->isAdmin() ? '/admin' : '/absensi'
     ))->name('dashboard');
 
     // File privat: foto selfie dan bukti izin
@@ -43,8 +43,8 @@ Route::middleware('auth')->group(function () {
         Route::get('/profil', fn () => Inertia::render('profil'));
     });
 
-    // Admin
-    Route::middleware('role:admin')->prefix('admin')->group(function () {
+    // Admin dan Super Admin (DIUBAH: menerima dua role)
+    Route::middleware('role:admin,superadmin')->prefix('admin')->group(function () {
         Route::get('/', [Admin\DashboardController::class, 'index']);
         Route::patch('/absensi/{attendance}/flag', [Admin\DashboardController::class, 'toggleFlag']);
         Route::get('/laporan/export', [Admin\DashboardController::class, 'export']);
@@ -60,7 +60,7 @@ Route::middleware('auth')->group(function () {
         Route::post('/peserta', [Admin\PesertaController::class, 'store']);
         Route::get('/peserta/{user}/edit', [Admin\PesertaController::class, 'edit']);
         Route::put('/peserta/{user}', [Admin\PesertaController::class, 'update']);
-        Route::delete('/peserta/{user}', [Admin\PesertaController::class, 'destroy']); // BARU
+        Route::delete('/peserta/{user}', [Admin\PesertaController::class, 'destroy']);
 
         Route::get('/sertifikat', [Admin\SertifikatController::class, 'index']);
         Route::put('/sertifikat/{user}', [Admin\SertifikatController::class, 'simpan']);
@@ -95,6 +95,12 @@ Route::middleware('auth')->group(function () {
 
         Route::get('/rekap', [Admin\RekapController::class, 'index']);
         Route::get('/rekap/export', [Admin\RekapController::class, 'export']);
+
+        // Route /log DIPINDAH ke group Super Admin di bawah
+    });
+
+    // BARU: khusus Super Admin
+    Route::middleware('role:superadmin')->prefix('admin')->group(function () {
         Route::get('/log', [Admin\ActivityLogController::class, 'index']);
     });
 });

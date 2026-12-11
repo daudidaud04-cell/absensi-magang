@@ -15,7 +15,10 @@ type PageProps = {
 
 export default function Profile() {
     const { auth } = usePage<PageProps>().props;
-    const isAdmin = (auth.user as { role?: string }).role === 'admin';
+    // DIUBAH: admin dan superadmin tidak boleh menghapus akunnya sendiri
+    const isAdmin = ['admin', 'superadmin'].includes(
+        (auth.user as { role?: string }).role ?? '',
+    );
 
     return (
         <>
