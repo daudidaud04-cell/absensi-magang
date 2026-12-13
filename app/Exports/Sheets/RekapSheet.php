@@ -39,7 +39,7 @@ class RekapSheet implements FromCollection, WithHeadings, WithTitle, WithStyles,
 
     public function headings(): array
     {
-        return ['No', 'Nama', 'Email', 'Jenjang', 'Asal Sekolah/Kampus', 'Divisi', 'Status', 'Mulai', 'Selesai',
+        return ['No', 'Nama', 'Email', 'Jenjang', 'Asal Sekolah/Kampus', 'Penempatan', 'Status', 'Mulai', 'Selesai',
                 'Hari Kerja', 'Hadir', 'Terlambat', 'Izin', 'Sakit', 'Alpha', '% Kehadiran'];
     }
 
@@ -56,7 +56,7 @@ class RekapSheet implements FromCollection, WithHeadings, WithTitle, WithStyles,
                 $u->email,
                 $u->education_level ? strtoupper($u->education_level) : '-',
                 $u->instansi ?: '-',
-                $u->division?->name ?: ($u->divisi ?: '-'),
+                $u->location?->name ?: '-',
                 ucfirst((string) $u->status_magang),
                 $tgl($u->start_date),
                 $tgl($u->end_date),
@@ -73,7 +73,7 @@ class RekapSheet implements FromCollection, WithHeadings, WithTitle, WithStyles,
 
     public function columnWidths(): array
     {
-        return ['A' => 6, 'B' => 32, 'C' => 30, 'D' => 12, 'E' => 30, 'F' => 14, 'G' => 12, 'H' => 13,
+        return ['A' => 6, 'B' => 32, 'C' => 30, 'D' => 12, 'E' => 30, 'F' => 20, 'G' => 12, 'H' => 13,
                 'I' => 13, 'J' => 13, 'K' => 10, 'L' => 12, 'M' => 9, 'N' => 9, 'O' => 9, 'P' => 15];
     }
 

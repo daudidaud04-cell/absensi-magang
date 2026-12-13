@@ -9,7 +9,6 @@ type Row = {
     email: string;
     instansi: string | null;
     location: string | null;
-    division: string | null;
     workdays: number;
     efektif: number;
     hadir: number;
@@ -24,10 +23,9 @@ type Props = {
     month: string;
     prev: string;
     next: string | null;
-    filters: { lokasi: string | number | null; divisi: string | number | null };
+    filters: { lokasi: string | number | null };
     rows: Row[];
     locations: { id: number; name: string }[];
-    divisions: { id: number; name: string; location_id: number | null }[];
 };
 
 const focusRing = 'outline-none focus-visible:ring-2 focus-visible:ring-ring/60';
@@ -38,7 +36,7 @@ const barColor = (p: number) => (p >= 80 ? 'bg-green-500' : p >= 50 ? 'bg-amber-
 const monthLabel = (m: string) =>
     new Date(`${m}-01T00:00:00`).toLocaleDateString('id-ID', { month: 'long', year: 'numeric' });
 
-export default function RekapIndex({ month, prev, next, filters, rows, locations, divisions }: Props) {
+export default function RekapIndex({ month, prev, next, filters, rows, locations }: Props) {
     const [q, setQ] = useState('');
 
     // Susun URL dengan query string yang bersih
@@ -47,7 +45,6 @@ export default function RekapIndex({ month, prev, next, filters, rows, locations
         const merged: Record<string, string | number | null | undefined> = {
             bulan: month,
             lokasi: filters.lokasi,
-            divisi: filters.divisi,
             ...patch,
         };
 
@@ -61,16 +58,8 @@ export default function RekapIndex({ month, prev, next, filters, rows, locations
     };
 
     const go = (patch: Record<string, string | null>) => {
-        // Ganti lokasi: reset divisi karena divisi terikat lokasi
-        if ('lokasi' in patch) patch.divisi = null;
-
         router.get(url('/admin/rekap', patch), {}, { preserveState: true, preserveScroll: true, replace: true });
     };
-
-    const divisionOptions = useMemo(
-        () => (filters.lokasi ? divisions.filter((d) => String(d.location_id) === String(filters.lokasi)) : divisions),
-        [divisions, filters.lokasi],
-    );
 
     const visible = useMemo(() => {
         const key = q.trim().toLowerCase();
@@ -78,7 +67,9 @@ export default function RekapIndex({ month, prev, next, filters, rows, locations
         if (!key) return rows;
 
         return rows.filter((r) =>
-            [r.name, r.email, r.instansi].filter(Boolean).some((v) => (v as string).toLowerCase().includes(key)),
+            [r.name, r.email, r.instansi, r.location]
+                .filter(Boolean)
+                .some((v) => (v as string).toLowerCase().includes(key)),
         );
     }, [rows, q]);
 
@@ -158,23 +149,10 @@ export default function RekapIndex({ month, prev, next, filters, rows, locations
                             onChange={(e) => go({ lokasi: e.target.value })}
                             className={fieldClass}
                         >
-                            <option value="">Semua lokasi</option>
+                            <option value="">Semua penempatan</option>
                             {locations.map((l) => (
                                 <option key={l.id} value={l.id}>
                                     {l.name}
-                                </option>
-                            ))}
-                        </select>
-
-                        <select
-                            value={filters.divisi ?? ''}
-                            onChange={(e) => go({ divisi: e.target.value })}
-                            className={fieldClass}
-                        >
-                            <option value="">Semua divisi</option>
-                            {divisionOptions.map((d) => (
-                                <option key={d.id} value={d.id}>
-                                    {d.name}
                                 </option>
                             ))}
                         </select>
@@ -185,7 +163,7 @@ export default function RekapIndex({ month, prev, next, filters, rows, locations
                                 type="search"
                                 value={q}
                                 onChange={(e) => setQ(e.target.value)}
-                                placeholder="Cari nama, email, sekolah"
+                                placeholder="Cari nama, email, sekolah, penempatan"
                                 className={`h-10 w-full rounded-xl border bg-background pr-3 pl-9 text-sm ${focusRing}`}
                             />
                         </div>
@@ -223,10 +201,7 @@ export default function RekapIndex({ month, prev, next, filters, rows, locations
                                                     <p className="text-xs text-muted-foreground">{r.email}</p>
                                                 </td>
 
-                                                <td className="px-3 py-3">
-                                                    <p>{r.location ?? '–'}</p>
-                                                    {r.division && <p className="text-xs text-muted-foreground">{r.division}</p>}
-                                                </td>
+                                                <td className="px-3 py-3">{r.location ?? '–'}</td>
 
                                                 <td className="px-3 py-3 text-right tabular-nums">{r.workdays}</td>
                                                 <td className="px-3 py-3 text-right tabular-nums">{r.efektif}</td>

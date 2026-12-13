@@ -16,7 +16,7 @@ class LaporanIndividuExport implements Export, WithMultipleSheets
 
     public function sheets(): array
     {
-        $u = $this->user->loadMissing('division:id,name');
+        $u = $this->user->loadMissing('location:id,name');
         $h = RekapKehadiran::hitung($u, Attendance::where('user_id', $u->id)->get());
 
         return [

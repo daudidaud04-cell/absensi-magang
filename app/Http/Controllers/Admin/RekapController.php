@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Admin;
 
 use App\Exports\RekapBulananExport;
 use App\Http\Controllers\Controller;
-use App\Models\Division;
 use App\Models\Location;
 use App\Models\User;
 use App\Services\RekapKehadiran;
@@ -30,7 +29,6 @@ class RekapController extends Controller
             'filters' => $filters,
             'rows' => $this->build($start, $end, $filters)->values(),
             'locations' => Location::orderBy('name')->get(['id', 'name']),
-            'divisions' => Division::orderBy('name')->get(['id', 'name', 'location_id']),
         ]);
     }
 
@@ -60,7 +58,6 @@ class RekapController extends Controller
     {
         return [
             'lokasi' => $request->query('lokasi') ?: null,
-            'divisi' => $request->query('divisi') ?: null,
         ];
     }
 
@@ -74,8 +71,7 @@ class RekapController extends Controller
             ->whereDate('start_date', '<=', $to)
             ->whereDate('end_date', '>=', $from)
             ->when($f['lokasi'], fn ($q, $v) => $q->where('location_id', $v))
-            ->when($f['divisi'], fn ($q, $v) => $q->where('division_id', $v))
-            ->with(['location:id,name', 'division:id,name'])
+            ->with('location:id,name')
             ->orderBy('name')
             ->get();
     }
@@ -96,7 +92,6 @@ class RekapController extends Controller
                 'email' => $u->email,
                 'instansi' => $u->instansi,
                 'location' => $u->location?->name,
-                'division' => $u->division?->name,
                 'workdays' => $h['hari_kerja'],
                 'efektif' => $h['hari_kerja'] - $h['izin'] - $h['sakit'],
                 'hadir' => $h['hadir'],

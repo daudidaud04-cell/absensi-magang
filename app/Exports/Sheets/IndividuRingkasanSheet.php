@@ -48,7 +48,7 @@ class IndividuRingkasanSheet implements FromCollection, WithTitle, WithStyles, W
             ['Email', $u->email],                                                       // 6
             ['Jenjang', $jenjang],                                                      // 7
             ['Asal Sekolah/Kampus', $u->instansi ?: '-'],                               // 8
-            ['Divisi', $u->division?->name ?: ($u->divisi ?: '-')],                     // 9
+            ['Penempatan', $u->location?->name ?: '-'],                                 // 9
             ['Periode', $tgl($u->start_date) . ' s.d. ' . $tgl($u->end_date)],          // 10
             ['Status', ucfirst((string) $u->status_magang)],                            // 11
             ['', ''],                                                                   // 12
