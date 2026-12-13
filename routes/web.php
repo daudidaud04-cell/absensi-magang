@@ -72,11 +72,6 @@ Route::middleware(['auth', EnsureActive::class])->group(function () {
         Route::put('/lokasi/{location}', [Admin\LocationController::class, 'update']);
         Route::delete('/lokasi/{location}', [Admin\LocationController::class, 'destroy']);
 
-        Route::get('/divisi', [Admin\DivisionController::class, 'index']);
-        Route::post('/divisi', [Admin\DivisionController::class, 'store']);
-        Route::put('/divisi/{division}', [Admin\DivisionController::class, 'update']);
-        Route::delete('/divisi/{division}', [Admin\DivisionController::class, 'destroy']);
-
         Route::get('/izin', [Admin\IzinReviewController::class, 'index']);
         Route::patch('/izin/{leaveRequest}', [Admin\IzinReviewController::class, 'update']);
         Route::patch('/izin/{leaveRequest}/batalkan', [Admin\IzinReviewController::class, 'batalkan']);

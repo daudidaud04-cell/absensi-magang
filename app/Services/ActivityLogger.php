@@ -2,10 +2,10 @@
 
 namespace App\Services;
 
-use Illuminate\Support\Facades\Auth;
 use App\Models\ActivityLog;
 use DateTimeInterface;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Auth;
 
 /**
  * Pencatat log aktivitas admin.
@@ -18,11 +18,17 @@ class ActivityLogger
      * @param  string  $description  kalimat yang tampil di halaman log
      * @param  Model|null  $subject  objek yang terkena aksi
      * @param  array  $properties  data tambahan (nilai lama/baru, dll)
+     * @param  Model|null  $actor  pelaku aksi; kosong berarti pengguna yang sedang login
      */
-    public static function log(string $action, string $description, ?Model $subject = null, array $properties = []): void
-    {
+    public static function log(
+        string $action,
+        string $description,
+        ?Model $subject = null,
+        array $properties = [],
+        ?Model $actor = null,
+    ): void {
         try {
-             $admin = Auth::user();
+            $admin = $actor ?? Auth::user();
 
             ActivityLog::create([
                 'user_id' => $admin?->id,

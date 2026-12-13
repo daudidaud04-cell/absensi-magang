@@ -6,6 +6,7 @@ use App\Exports\RekapBulananExport;
 use App\Http\Controllers\Controller;
 use App\Models\Location;
 use App\Models\User;
+use App\Services\ActivityLogger;
 use App\Services\RekapKehadiran;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -35,9 +36,16 @@ class RekapController extends Controller
     public function export(Request $request)
     {
         [$month, $start, $end] = $this->period($request);
+        $filters = $this->filters($request);
 
-        $users  = $this->users($start, $end, $this->filters($request));
+        $users  = $this->users($start, $end, $filters);
         $hitung = RekapKehadiran::untukPeserta($users, $start, $end);
+
+        ActivityLogger::log('ekspor.rekap_bulanan', "Mengunduh rekap bulanan {$month} (Excel)", null, [
+            'bulan' => $month,
+            'lokasi' => $filters['lokasi'],
+            'jumlah_peserta' => $users->count(),
+        ]);
 
         return Excel::download(
             new RekapBulananExport($users, $hitung, $start, $end),

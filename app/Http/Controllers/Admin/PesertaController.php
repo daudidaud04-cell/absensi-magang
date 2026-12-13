@@ -142,17 +142,6 @@ class PesertaController extends Controller
         return redirect('/admin/peserta');
     }
 
-    public function sertifikat(Request $request, User $user)
-    {
-        abort_unless($user->role === 'magang', 404);
-        $data = $request->validate([
-            'certificate_status' => ['required', 'in:belum_diberikan,siap_diambil,sudah_diserahkan'],
-        ]);
-        $user->forceFill($data)->save();
-
-        return back();
-    }
-
     /**
      * Hapus peserta magang beserta data absensi, izin, dan file buktinya.
      * Pembersihan data turunan ada di event `deleting` pada model User.

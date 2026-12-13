@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Attendance;
 use App\Models\User;
+use App\Services\ActivityLogger;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 
@@ -53,7 +54,28 @@ class DashboardController extends Controller
 
     public function toggleFlag(Attendance $attendance)
     {
+        $attendance->loadMissing('user');
+
         $attendance->update(['is_flagged' => ! $attendance->is_flagged]);
+
+        $ditandai = (bool) $attendance->is_flagged;
+        $peserta = $attendance->user;
+        $nama = $peserta?->name ?? "peserta #{$attendance->user_id}";
+        $tanggal = $attendance->date->toDateString();
+
+        // Subjek memakai peserta (bukan absensi) supaya label di log terbaca jelas
+        ActivityLogger::log(
+            $ditandai ? 'absensi.ditandai' : 'absensi.tanda_dilepas',
+            ($ditandai ? 'Menandai' : 'Melepas tanda').' absensi '.$nama.' tanggal '.$tanggal,
+            $peserta,
+            [
+                'tanggal' => $tanggal,
+                'status' => $attendance->status,
+                'jam_masuk' => $attendance->time_in,
+                'jam_pulang' => $attendance->time_out,
+                'jarak_masuk' => $attendance->distance_in,
+            ],
+        );
 
         return back();
     }
@@ -69,6 +91,17 @@ class DashboardController extends Controller
         $records = Attendance::with('user:id,name,instansi')
             ->whereBetween('date', [$data['from'], $data['to']])
             ->orderBy('date')->get();
+
+        ActivityLogger::log(
+            'ekspor.laporan_harian',
+            "Mengunduh laporan absensi {$data['from']} s/d {$data['to']} (CSV)",
+            null,
+            [
+                'dari' => $data['from'],
+                'sampai' => $data['to'],
+                'jumlah_baris' => $records->count(),
+            ],
+        );
 
         return response()->streamDownload(function () use ($records) {
             $out = fopen('php://output', 'w');

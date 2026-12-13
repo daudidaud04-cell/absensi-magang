@@ -32,6 +32,7 @@ type Filters = {
     admin: string | number;
     dari: string;
     sampai: string;
+    per_page: string | number;
 };
 
 type Props = {
@@ -39,9 +40,12 @@ type Props = {
     filters: Filters;
     admins: { id: number; name: string }[];
     kelompok: [string, string][];
+    perHalaman: number[];
 };
 
-const kosong: Filters = { q: '', aksi: '', admin: '', dari: '', sampai: '' };
+const DEFAULT_PER_PAGE = 25;
+
+const kosong: Filters = { q: '', aksi: '', admin: '', dari: '', sampai: '', per_page: DEFAULT_PER_PAGE };
 
 const fmtWaktu = (s: string) =>
     new Date(s.replace(' ', 'T')).toLocaleString('id-ID', {
@@ -69,7 +73,7 @@ const isDiff = (v: unknown): v is { dari: unknown; menjadi: unknown } =>
     typeof v === 'object' && v !== null && 'dari' in v && 'menjadi' in v;
 
 function aksiStyle(action: string) {
-    if (/dihapus|dibatalkan|ditolak|dinonaktifkan/.test(action)) {
+    if (/dihapus|dibatalkan|ditolak|dinonaktifkan|gagal/.test(action)) {
         return 'bg-red-100 text-red-800 ring-1 ring-red-200';
     }
 
@@ -120,18 +124,31 @@ function Rincian({ log }: { log: Log }) {
     );
 }
 
-export default function AdminLog({ logs, filters, admins, kelompok }: Props) {
+export default function AdminLog({ logs, filters, admins, kelompok, perHalaman }: Props) {
     const [f, setF] = useState<Filters>({ ...kosong, ...filters });
     const [buka, setBuka] = useState<number | null>(null);
 
     const set = (k: keyof Filters, v: string) => setF((s) => ({ ...s, [k]: v }));
 
-    const terapkan = (e?: FormEvent) => {
-        e?.preventDefault();
-
-        const params = Object.fromEntries(Object.entries(f).filter(([, v]) => v !== '' && v !== null));
+    // Kirim filter ke server. Parameter halaman (page) sengaja tidak ikut, jadi kembali ke halaman 1.
+    const kirim = (state: Filters) => {
+        const params = Object.fromEntries(
+            Object.entries(state).filter(([k, v]) => v !== '' && v !== null && !(k === 'per_page' && Number(v) === DEFAULT_PER_PAGE)),
+        );
 
         router.get('/admin/log', params, { preserveScroll: true, preserveState: true });
+    };
+
+    const terapkan = (e?: FormEvent) => {
+        e?.preventDefault();
+        kirim(f);
+    };
+
+    const gantiPerHalaman = (v: string) => {
+        const next = { ...f, per_page: v };
+
+        setF(next);
+        kirim(next);
     };
 
     const reset = () => {
@@ -258,9 +275,28 @@ export default function AdminLog({ logs, filters, admins, kelompok }: Props) {
                     )}
 
                     <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t pt-4 text-sm">
-                        <p className="text-muted-foreground">
-                            {logs.total === 0 ? '0 catatan' : `Menampilkan ${logs.from}–${logs.to} dari ${logs.total} catatan`}
-                        </p>
+                        <div className="flex flex-wrap items-center gap-3">
+                            <p className="text-muted-foreground">
+                                {logs.total === 0 ? '0 catatan' : `Menampilkan ${logs.from}–${logs.to} dari ${logs.total} catatan`}
+                            </p>
+
+                            <label className="inline-flex items-center gap-2 text-muted-foreground">
+                                Tampilkan
+                                <select
+                                    value={f.per_page}
+                                    onChange={(e) => gantiPerHalaman(e.target.value)}
+                                    aria-label="Jumlah baris per halaman"
+                                    className={`h-9 rounded-lg border bg-background px-2 text-sm text-foreground ${focusRing}`}
+                                >
+                                    {perHalaman.map((n) => (
+                                        <option key={n} value={n}>
+                                            {n}
+                                        </option>
+                                    ))}
+                                </select>
+                                baris
+                            </label>
+                        </div>
 
                         {logs.last_page > 1 && (
                             <div className="flex items-center gap-2">
