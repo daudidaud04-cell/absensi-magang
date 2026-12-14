@@ -1,4 +1,4 @@
-import { Form, Head } from '@inertiajs/react';
+import { Form, Head, Link } from '@inertiajs/react';
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
 import { Button } from '@/components/ui/button';
@@ -61,9 +61,15 @@ export default function Login({ status }: Props) {
                                 className={fieldClass}
                             />
                             <InputError message={errors.password} />
-                            <p className="text-xs text-slate-500">
-                                Lupa password? Hubungi administrator sistem.
-                            </p>
+                            <div className="text-right">
+                                <Link
+                                    href="/forgot-password"
+                                    tabIndex={5}
+                                    className="text-sm font-medium text-orange-600 hover:underline"
+                                >
+                                    Lupa kata sandi?
+                                </Link>
+                            </div>
                         </div>
 
                         <div className="flex items-center gap-3">
