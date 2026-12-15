@@ -13,7 +13,7 @@ class FileController extends Controller
     public function selfie(Request $request, Attendance $attendance, string $type): BinaryFileResponse
     {
         $user = $request->user();
-        abort_unless($user->role === 'admin' || $attendance->user_id === $user->id, 403);
+        abort_unless($user->isAdmin() || $attendance->user_id === $user->id, 403);
         abort_unless(in_array($type, ['in', 'out'], true), 404);
 
         $path = $type === 'in' ? $attendance->image_in : $attendance->image_out;
@@ -25,7 +25,7 @@ class FileController extends Controller
     public function proof(Request $request, LeaveRequest $leaveRequest): BinaryFileResponse
     {
         $user = $request->user();
-        abort_unless($user->role === 'admin' || $leaveRequest->user_id === $user->id, 403);
+        abort_unless($user->isAdmin() || $leaveRequest->user_id === $user->id, 403);
         abort_unless($leaveRequest->proof_file && Storage::disk('local')->exists($leaveRequest->proof_file), 404);
 
         return response()->file(Storage::disk('local')->path($leaveRequest->proof_file));
