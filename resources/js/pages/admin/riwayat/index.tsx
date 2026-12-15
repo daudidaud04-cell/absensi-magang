@@ -1,7 +1,6 @@
 import SiamLayout from '@/components/siam/layout';
 import { Link, router } from '@inertiajs/react';
 import { ChevronLeft, ChevronRight, Flag } from 'lucide-react';
-import { useMemo } from 'react';
 
 // ======================================================
 // TYPES
@@ -13,7 +12,6 @@ type Row = {
     name: string | null;
     email: string | null;
     location: string | null;
-    division: string | null;
     time_in: string | null;
     time_out: string | null;
     status: string;
@@ -39,7 +37,6 @@ type Filters = {
     sampai: string;
     peserta: string | number | null;
     lokasi: string | number | null;
-    divisi: string | number | null;
     status: string | null;
     flag: boolean;
 };
@@ -51,7 +48,6 @@ type Props = {
     statuses: string[];
     pesertas: { id: number; name: string }[];
     locations: { id: number; name: string }[];
-    divisions: { id: number; name: string; location_id: number | null }[];
 };
 
 // ======================================================
@@ -82,13 +78,10 @@ const fieldClass = `h-10 w-full rounded-xl border bg-background px-3 text-sm ${f
 // HALAMAN
 // ======================================================
 
-export default function RiwayatIndex({ rows, filters, counts, statuses, pesertas, locations, divisions }: Props) {
+export default function RiwayatIndex({ rows, filters, counts, statuses, pesertas, locations }: Props) {
     // Kirim filter ke server. Nilai kosong dibuang supaya URL tetap bersih.
     const apply = (patch: Partial<Record<keyof Filters, string | boolean | null>>) => {
         const next: Record<string, string | boolean | null | number | undefined> = { ...filters, ...patch };
-
-        // Ganti lokasi: reset divisi karena divisi terikat lokasi
-        if ('lokasi' in patch) next.divisi = null;
 
         const clean = Object.fromEntries(
             Object.entries(next).filter(([, v]) => v !== null && v !== '' && v !== false),
@@ -96,11 +89,6 @@ export default function RiwayatIndex({ rows, filters, counts, statuses, pesertas
 
         router.get('/admin/riwayat', clean, { preserveState: true, preserveScroll: true, replace: true });
     };
-
-    const divisionOptions = useMemo(
-        () => (filters.lokasi ? divisions.filter((d) => String(d.location_id) === String(filters.lokasi)) : divisions),
-        [divisions, filters.lokasi],
-    );
 
     const start = rows.from ?? 0;
 
@@ -131,7 +119,7 @@ export default function RiwayatIndex({ rows, filters, counts, statuses, pesertas
 
                 {/* FILTER */}
                 <div className="rounded-2xl border bg-card p-5 shadow-sm">
-                    <div className="grid gap-3 @2xl:grid-cols-3 @5xl:grid-cols-6">
+                    <div className="grid gap-3 @2xl:grid-cols-3 @5xl:grid-cols-5">
                         <label className="space-y-1 text-xs text-muted-foreground">
                             Dari tanggal
                             <input
@@ -179,22 +167,6 @@ export default function RiwayatIndex({ rows, filters, counts, statuses, pesertas
                                 {locations.map((l) => (
                                     <option key={l.id} value={l.id}>
                                         {l.name}
-                                    </option>
-                                ))}
-                            </select>
-                        </label>
-
-                        <label className="space-y-1 text-xs text-muted-foreground">
-                            Divisi
-                            <select
-                                value={filters.divisi ?? ''}
-                                onChange={(e) => apply({ divisi: e.target.value })}
-                                className={fieldClass}
-                            >
-                                <option value="">Semua divisi</option>
-                                {divisionOptions.map((d) => (
-                                    <option key={d.id} value={d.id}>
-                                        {d.name}
                                     </option>
                                 ))}
                             </select>
@@ -273,12 +245,7 @@ export default function RiwayatIndex({ rows, filters, counts, statuses, pesertas
                                                     <p className="text-xs text-muted-foreground">{r.email}</p>
                                                 </td>
 
-                                                <td className="px-3 py-3">
-                                                    <p>{r.location ?? '–'}</p>
-                                                    {r.division && (
-                                                        <p className="text-xs text-muted-foreground">{r.division}</p>
-                                                    )}
-                                                </td>
+                                                <td className="px-3 py-3">{r.location ?? '–'}</td>
 
                                                 <td className="px-3 py-3 tabular-nums">{r.time_in ?? '–'}</td>
 
