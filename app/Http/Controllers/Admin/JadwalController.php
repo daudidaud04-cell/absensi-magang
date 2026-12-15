@@ -57,9 +57,11 @@ class JadwalController extends Controller
             ActivityLogger::log('jadwal.acuan_diubah', 'Mengubah tanggal acuan Sabtu', null, [
                 'saturday_anchor' => ['dari' => $lama, 'menjadi' => $tanggal->toDateString()],
             ]);
+
+            return back()->with('success', 'Tanggal acuan Sabtu berhasil diperbarui.');
         }
 
-        return back();
+        return back()->with('success', 'Tidak ada perubahan.');
     }
 
     public function updatePola(Request $r, User $user)
@@ -81,9 +83,11 @@ class JadwalController extends Controller
                 $user,
                 $perubahan,
             );
+
+            return back()->with('success', "Pola kerja {$user->name} berhasil diperbarui.");
         }
 
-        return back();
+        return back()->with('success', 'Tidak ada perubahan.');
     }
 
     /** 8 Sabtu ke depan: kelompok mana yang masuk, dan apakah jatuh di hari libur */

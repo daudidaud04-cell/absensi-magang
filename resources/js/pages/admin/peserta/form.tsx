@@ -1,3 +1,4 @@
+import PasswordInput from '@/components/siam/password-input';
 import SiamLayout from '@/components/siam/layout';
 import { btnCls, Card, Field, inputCls } from '@/components/siam/ui';
 import { Link, useForm } from '@inertiajs/react';
@@ -54,6 +55,9 @@ type FieldDef = {
 
 const toOptions = (items: Option[]): [string, string][] => [['', '- pilih -'], ...items.map((o): [string, string] => [String(o.id), o.name])];
 
+// KEDUANYA: satu komponen ini dipakai untuk halaman Tambah DAN Edit.
+// - TAMBAH: prop `peserta` = null
+// - EDIT  : prop `peserta` = data peserta yang dipilih
 export default function PesertaForm({
     peserta,
     locations,
@@ -61,6 +65,10 @@ export default function PesertaForm({
     peserta: Peserta | null;
     locations: Option[];
 }) {
+    // Nilai awal form:
+    // - TAMBAH (peserta null)  -> semua kosong ('')
+    // - EDIT (peserta ada)     -> terisi dari data peserta
+    // Password selalu kosong di kedua mode (edit: kosong = tidak diubah)
     const form = useForm<Record<Key, string>>({
         name: peserta?.name ?? '',
         email: peserta?.email ?? '',
@@ -86,6 +94,8 @@ export default function PesertaForm({
     const fields: FieldDef[] = [
         { key: 'name', label: 'Nama lengkap' },
         { key: 'email', label: 'Email (untuk login)', type: 'email' },
+        // Label ini sebenarnya untuk EDIT ("kosongkan jika tidak diubah"),
+        // tapi tetap tampil di mode TAMBAH
         { key: 'password', label: 'Password (kosongkan jika tidak diubah)', type: 'password' },
         {
             key: 'education_level',
@@ -110,25 +120,32 @@ export default function PesertaForm({
         { key: 'letter_number', label: smk ? 'No. surat dari sekolah' : 'No. surat dari kampus' },
         { key: 'start_date', label: 'Tanggal mulai magang', type: 'date' },
         { key: 'end_date', label: 'Tanggal selesai magang', type: 'date' },
+        // HANYA EDIT: dua kolom sertifikat disembunyikan saat TAMBAH (!peserta = true)
         { key: 'certificate_number', label: 'No. sertifikat', hide: !peserta },
         { key: 'certificate_date', label: 'Tanggal sertifikat', type: 'date', hide: !peserta },
     ];
 
     const submit = (e: React.FormEvent) => {
         e.preventDefault();
+        // EDIT   : ada peserta -> kirim PUT ke /admin/peserta/{id} (update)
         if (peserta) form.put(`/admin/peserta/${peserta.id}`);
+        // TAMBAH : tidak ada peserta -> kirim POST ke /admin/peserta (buat baru)
         else form.post('/admin/peserta');
     };
 
     return (
+        // Judul halaman: 'Edit Peserta' saat EDIT, 'Tambah Peserta' saat TAMBAH
         <SiamLayout title={peserta ? 'Edit Peserta' : 'Tambah Peserta'}>
+            {/* Judul kartu: sama, berganti sesuai mode */}
             <Card title={peserta ? 'Edit Peserta' : 'Tambah Peserta'}>
                 <form onSubmit={submit} className="grid gap-3 sm:grid-cols-2">
+                    {/* KEDUANYA: daftar kolom dirender dari array `fields` */}
                     {fields
                         .filter((f) => !f.hide)
                         .map((f) => (
                             <Field key={f.key} label={f.label} error={form.errors[f.key]}>
                                 {f.options ? (
+                                    // Dropdown (jenjang pendidikan, lokasi)
                                     <select
                                         className={inputCls}
                                         value={form.data[f.key]}
@@ -143,7 +160,16 @@ export default function PesertaForm({
                                             </option>
                                         ))}
                                     </select>
+                                ) : f.type === 'password' ? (
+                                    // Kolom password dengan tombol mata (TAMBAH & EDIT)
+                                    <PasswordInput
+                                        className={inputCls}
+                                        value={form.data[f.key]}
+                                        onChange={(e) => form.setData(f.key, e.target.value)}
+                                        autoComplete="new-password"
+                                    />
                                 ) : (
+                                    // Input teks / email / tanggal biasa
                                     <input
                                         type={f.type ?? 'text'}
                                         className={inputCls}
@@ -154,6 +180,7 @@ export default function PesertaForm({
                             </Field>
                         ))}
                     <div className="flex gap-2 sm:col-span-2">
+                        {/* KEDUANYA: tombol Simpan, aksinya ditentukan fungsi submit di atas */}
                         <button className={btnCls} disabled={form.processing}>
                             Simpan
                         </button>

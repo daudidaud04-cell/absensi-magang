@@ -227,9 +227,9 @@ class ManualController extends Controller
         return back();
     }
 
-    /** Toast lewat mekanisme flash Inertia yang sudah dipakai useFlashToast */
+    /** Toast lewat session flash ('success' / 'error'), dibaca oleh SiamLayout */
     private function toast(string $type, string $message): void
     {
-        Inertia::flash('toast', ['type' => $type, 'message' => $message]);
+        session()->flash($type, $message);
     }
 }

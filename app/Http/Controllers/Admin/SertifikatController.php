@@ -96,7 +96,12 @@ class SertifikatController extends Controller
             ],
         );
 
-        return back()->with('success', "Serah terima sertifikat {$user->name} berhasil dicatat.");
+        return back()->with(
+            'success',
+            $koreksi
+                ? "Serah terima sertifikat {$user->name} berhasil diperbarui."
+                : "Serah terima sertifikat {$user->name} berhasil dicatat.",
+        );
     }
 
     /**

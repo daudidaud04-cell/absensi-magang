@@ -1,3 +1,4 @@
+import PasswordInput from '@/components/siam/password-input';
 import SiamLayout from '@/components/siam/layout';
 import { fieldCls, focusRing, PageHeader, Panel, rowBtn } from '@/components/siam/kit';
 import { router, useForm, usePage } from '@inertiajs/react';
@@ -138,8 +139,7 @@ export default function Pengguna({ users }: Props) {
                             </div>
 
                             <div>
-                                <input
-                                    type="password"
+                                <PasswordInput
                                     value={form.data.password}
                                     onChange={(e) => form.setData('password', e.target.value)}
                                     placeholder={mode === 'tambah' ? 'Kata sandi (min. 8 karakter)' : 'Kata sandi baru (kosongkan jika tidak diubah)'}
@@ -151,8 +151,7 @@ export default function Pengguna({ users }: Props) {
                             </div>
 
                             <div>
-                                <input
-                                    type="password"
+                                <PasswordInput
                                     value={form.data.password_confirmation}
                                     onChange={(e) => form.setData('password_confirmation', e.target.value)}
                                     placeholder="Ulangi kata sandi"

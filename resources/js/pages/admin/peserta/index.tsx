@@ -1,5 +1,5 @@
 import SiamLayout from '@/components/siam/layout';
-import { Link, router, usePage } from '@inertiajs/react';
+import { Link, router } from '@inertiajs/react';
 import {
     CalendarDays,
     ChevronLeft,
@@ -807,8 +807,6 @@ function DetailModal({ peserta, onClose }: { peserta: Peserta; onClose: () => vo
 // ======================================================
 
 export default function PesertaIndex({ pesertas, status, level }: Props) {
-    const { flash } = usePage<{ flash?: { success?: string } }>().props;
-
     const [q, setQ] = useState('');
     const [lokasi, setLokasi] = useState('semua');
     const [page, setPage] = useState(1);
@@ -865,16 +863,6 @@ export default function PesertaIndex({ pesertas, status, level }: Props) {
     return (
         <SiamLayout title="Peserta Magang">
             <div className="@container space-y-5">
-                {/* PESAN SUKSES */}
-                {flash?.success && (
-                    <div
-                        role="status"
-                        className="rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800"
-                    >
-                        {flash.success}
-                    </div>
-                )}
-
                 {/* TOOLBAR */}
                 <div className="flex flex-col gap-4 rounded-2xl border bg-card p-5 shadow-sm @3xl:flex-row @3xl:items-center @3xl:justify-between">
                     <div className="min-w-0">

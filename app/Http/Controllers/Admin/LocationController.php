@@ -25,7 +25,7 @@ class LocationController extends Controller
             'is_active' => (bool) $location->is_active,
         ]);
 
-        return back();
+        return back()->with('success', "Lokasi {$location->name} berhasil ditambahkan.");
     }
 
     public function update(Request $request, Location $location)
@@ -43,15 +43,13 @@ class LocationController extends Controller
             );
         }
 
-        return back();
+        return back()->with('success', "Lokasi {$location->name} berhasil diperbarui.");
     }
 
     public function destroy(Location $location)
     {
         if ($location->users()->exists()) {
-            return back()->withErrors([
-                'delete' => 'Lokasi masih dipakai peserta. Nonaktifkan saja, jangan dihapus.',
-            ]);
+            return back()->with('error', "Lokasi {$location->name} masih dipakai peserta. Nonaktifkan saja, jangan dihapus.");
         }
 
         $nama = $location->name;
@@ -59,7 +57,7 @@ class LocationController extends Controller
 
         ActivityLogger::log('lokasi.dihapus', "Menghapus lokasi {$nama}", $location);
 
-        return back();
+        return back()->with('success', "Lokasi {$nama} berhasil dihapus.");
     }
 
     private function rules(): array

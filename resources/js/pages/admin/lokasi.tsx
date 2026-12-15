@@ -3,7 +3,7 @@ import { dangerRowBtn, fieldCls, focusRing, PageHeader, Panel, primaryBtn, rowBt
 import { Field } from '@/components/siam/ui';
 import { router, useForm } from '@inertiajs/react';
 import { Pencil, Plus, Trash2 } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 type Loc = {
     id: number;
@@ -19,10 +19,88 @@ type FormData = {
 
 const empty: FormData = { name: '', is_active: true };
 
+// ======================================================
+// MODAL KONFIRMASI HAPUS
+// ======================================================
+
+function ConfirmDeleteModal({
+    lokasi,
+    processing,
+    onConfirm,
+    onCancel,
+}: {
+    lokasi: Loc;
+    processing: boolean;
+    onConfirm: () => void;
+    onCancel: () => void;
+}) {
+    // Tutup dengan tombol Esc (kecuali sedang memproses)
+    useEffect(() => {
+        const onKey = (e: KeyboardEvent) => e.key === 'Escape' && !processing && onCancel();
+        window.addEventListener('keydown', onKey);
+        return () => window.removeEventListener('keydown', onKey);
+    }, [onCancel, processing]);
+
+    return (
+        <div
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+            onClick={() => !processing && onCancel()}
+            role="presentation"
+        >
+            <div
+                role="alertdialog"
+                aria-modal="true"
+                aria-label="Konfirmasi hapus lokasi"
+                onClick={(e) => e.stopPropagation()}
+                className="w-full max-w-md rounded-2xl border bg-card p-6 shadow-xl"
+            >
+                <div className="mb-4 flex size-12 items-center justify-center rounded-full bg-red-100">
+                    <Trash2 className="size-5 text-red-600" />
+                </div>
+
+                <h2 className="text-lg font-bold tracking-tight">Hapus lokasi?</h2>
+
+                <p className="mt-2 text-sm text-muted-foreground">
+                    Lokasi <span className="font-semibold text-foreground">{lokasi.name}</span> akan dihapus.
+                    {lokasi.users_count > 0
+                        ? ` Lokasi ini masih dipakai ${lokasi.users_count} peserta, jadi penghapusan akan ditolak. Nonaktifkan saja.`
+                        : ' Tindakan ini tidak dapat dibatalkan.'}
+                </p>
+
+                <div className="mt-6 flex justify-end gap-3">
+                    <button
+                        type="button"
+                        onClick={onCancel}
+                        disabled={processing}
+                        className={`h-9 rounded-lg border px-4 text-xs font-medium transition hover:bg-muted disabled:opacity-50 ${focusRing}`}
+                    >
+                        Batal
+                    </button>
+
+                    <button
+                        type="button"
+                        onClick={onConfirm}
+                        disabled={processing}
+                        className={`h-9 rounded-lg bg-red-600 px-4 text-xs font-semibold text-white transition hover:bg-red-700 disabled:opacity-50 ${focusRing}`}
+                    >
+                        {processing ? 'Menghapus…' : 'Ya, hapus'}
+                    </button>
+                </div>
+            </div>
+        </div>
+    );
+}
+
+// ======================================================
+// HALAMAN
+// ======================================================
+
 export default function Lokasi({ locations }: { locations: Loc[] }) {
     const [editingId, setEditingId] = useState<number | null>(null);
     const [showForm, setShowForm] = useState(false);
     const [q, setQ] = useState('');
+    const [hapus, setHapus] = useState<Loc | null>(null);
+    const [deleting, setDeleting] = useState(false);
     const form = useForm<FormData>(empty);
 
     const filtered = useMemo(() => {
@@ -62,11 +140,18 @@ export default function Lokasi({ locations }: { locations: Loc[] }) {
         else form.post('/admin/lokasi', options);
     };
 
-    const remove = (l: Loc) => {
-        if (!confirm(`Hapus lokasi "${l.name}"?`)) return;
-        router.delete(`/admin/lokasi/${l.id}`, {
+    // Kirim permintaan hapus setelah admin menekan "Ya, hapus".
+    // Hasilnya (berhasil / ditolak) tampil sebagai toast dari layout.
+    const konfirmasiHapus = () => {
+        if (!hapus) return;
+
+        router.delete(`/admin/lokasi/${hapus.id}`, {
             preserveScroll: true,
-            onError: (errors) => alert(errors.delete ?? 'Gagal menghapus lokasi.'),
+            onStart: () => setDeleting(true),
+            onFinish: () => {
+                setDeleting(false);
+                setHapus(null);
+            },
         });
     };
 
@@ -167,7 +252,7 @@ export default function Lokasi({ locations }: { locations: Loc[] }) {
 
                                                     <button
                                                         type="button"
-                                                        onClick={() => remove(l)}
+                                                        onClick={() => setHapus(l)}
                                                         aria-label={`Hapus ${l.name}`}
                                                         className={dangerRowBtn}
                                                     >
@@ -184,6 +269,15 @@ export default function Lokasi({ locations }: { locations: Loc[] }) {
                     )}
                 </Panel>
             </div>
+
+            {hapus && (
+                <ConfirmDeleteModal
+                    lokasi={hapus}
+                    processing={deleting}
+                    onConfirm={konfirmasiHapus}
+                    onCancel={() => setHapus(null)}
+                />
+            )}
         </SiamLayout>
     );
 }

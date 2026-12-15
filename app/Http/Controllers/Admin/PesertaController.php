@@ -87,7 +87,7 @@ class PesertaController extends Controller
             'end_date' => $user->end_date?->toDateString(),
         ]);
 
-        return redirect('/admin/peserta');
+        return redirect('/admin/peserta')->with('success', "Peserta {$user->name} berhasil ditambahkan.");
     }
 
     public function edit(User $user)
@@ -139,7 +139,7 @@ class PesertaController extends Controller
             );
         }
 
-        return redirect('/admin/peserta');
+        return redirect('/admin/peserta')->with('success', "Data peserta {$user->name} berhasil diperbarui.");
     }
 
     /**

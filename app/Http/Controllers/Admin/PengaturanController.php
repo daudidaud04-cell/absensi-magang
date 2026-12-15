@@ -52,7 +52,11 @@ class PengaturanController extends Controller
             );
         }
 
-        return back();
+        if ($baru) {
+            return back()->with('success', 'Pengaturan kantor berhasil dibuat.');
+        }
+
+        return back()->with('success', $perubahan ? 'Pengaturan kantor berhasil diperbarui.' : 'Tidak ada perubahan.');
     }
 
     public function storeHoliday(Request $request)
@@ -71,7 +75,7 @@ class PengaturanController extends Controller
             ['date' => $data['date'], 'name' => $data['name']],
         );
 
-        return back();
+        return back()->with('success', "Hari libur {$data['name']} berhasil ditambahkan.");
     }
 
     public function destroyHoliday(Holiday $holiday)
@@ -88,6 +92,6 @@ class PengaturanController extends Controller
             ['date' => $tanggal, 'name' => $nama],
         );
 
-        return back();
+        return back()->with('success', "Hari libur {$nama} berhasil dihapus.");
     }
 }

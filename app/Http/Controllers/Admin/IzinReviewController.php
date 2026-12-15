@@ -103,7 +103,14 @@ class IzinReviewController extends Controller
             );
         });
 
-        return back();
+        $nama = $leaveRequest->user?->name ?? "peserta #{$leaveRequest->user_id}";
+
+        return back()->with(
+            'success',
+            $data['status'] === 'approved'
+                ? "Pengajuan {$leaveRequest->type} {$nama} berhasil disetujui."
+                : "Pengajuan {$leaveRequest->type} {$nama} berhasil ditolak.",
+        );
     }
 
     /** Batalkan persetujuan: hapus baris absensi izin/sakit milik pengajuan ini */
@@ -151,6 +158,8 @@ class IzinReviewController extends Controller
             );
         });
 
-        return back();
+        $nama = $leaveRequest->user?->name ?? "peserta #{$leaveRequest->user_id}";
+
+        return back()->with('success', "Persetujuan {$leaveRequest->type} {$nama} berhasil dibatalkan.");
     }
 }
