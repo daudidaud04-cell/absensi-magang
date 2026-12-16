@@ -142,11 +142,14 @@ export default function Pengguna({ users }: Props) {
                                 <PasswordInput
                                     value={form.data.password}
                                     onChange={(e) => form.setData('password', e.target.value)}
-                                    placeholder={mode === 'tambah' ? 'Kata sandi (min. 8 karakter)' : 'Kata sandi baru (kosongkan jika tidak diubah)'}
+                                    placeholder={mode === 'tambah' ? 'Kata sandi' : 'Kata sandi baru (kosongkan jika tidak diubah)'}
                                     className={fieldCls}
                                     required={mode === 'tambah'}
                                     autoComplete="new-password"
                                 />
+                                <p className="mt-1 text-xs text-muted-foreground">
+                                    Minimal 8 karakter, diawali huruf besar, dan memuat minimal 1 simbol (misalnya # ! atau *).
+                                </p>
                                 {form.errors.password && <p className="mt-1 text-xs text-red-600">{form.errors.password}</p>}
                             </div>
 

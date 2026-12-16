@@ -1,6 +1,5 @@
 import { Form, Head, usePage } from '@inertiajs/react';
 import ProfileController from '@/actions/App/Http/Controllers/Settings/ProfileController';
-import DeleteUser from '@/components/delete-user';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
@@ -15,21 +14,17 @@ type PageProps = {
 
 export default function Profile() {
     const { auth } = usePage<PageProps>().props;
-    // DIUBAH: admin dan superadmin tidak boleh menghapus akunnya sendiri
-    const isAdmin = ['admin', 'superadmin'].includes(
-        (auth.user as { role?: string }).role ?? '',
-    );
 
     return (
         <>
-            <Head title="Profil" />
+            <Head title="Nama dan email" />
 
-            <h1 className="sr-only">Profil</h1>
+            <h1 className="sr-only">Nama dan email</h1>
 
             <div className="space-y-6 rounded-2xl border bg-white p-6 shadow-sm">
                 <Heading
                     variant="small"
-                    title="Profil"
+                    title="Nama dan email"
                     description="Perbarui nama dan alamat email kamu"
                 />
 
@@ -93,8 +88,6 @@ export default function Profile() {
                     )}
                 </Form>
             </div>
-
-            {!isAdmin && <DeleteUser />}
         </>
     );
 }
@@ -102,7 +95,7 @@ export default function Profile() {
 Profile.layout = {
     breadcrumbs: [
         {
-            title: 'Profil',
+            title: 'Nama dan email',
             href: edit(),
         },
     ],

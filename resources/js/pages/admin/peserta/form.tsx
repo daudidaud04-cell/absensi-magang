@@ -50,6 +50,7 @@ type FieldDef = {
     type?: string;
     options?: [string, string][];
     hide?: boolean;
+    required?: boolean; // menandai kolom wajib dengan tanda *
     onChangeExtra?: () => void;
 };
 
@@ -92,14 +93,19 @@ export default function PesertaForm({
     const smk = form.data.education_level === 'smk';
 
     const fields: FieldDef[] = [
-        { key: 'name', label: 'Nama lengkap' },
-        { key: 'email', label: 'Email (untuk login)', type: 'email' },
-        // Label ini sebenarnya untuk EDIT ("kosongkan jika tidak diubah"),
-        // tapi tetap tampil di mode TAMBAH
-        { key: 'password', label: 'Password (kosongkan jika tidak diubah)', type: 'password' },
+        { key: 'name', label: 'Nama lengkap', required: true },
+        { key: 'email', label: 'Email (untuk login)', type: 'email', required: true },
+        // TAMBAH: password wajib. EDIT: boleh dikosongkan (tidak diubah).
+        {
+            key: 'password',
+            label: peserta ? 'Password (kosongkan jika tidak diubah)' : 'Password',
+            type: 'password',
+            required: !peserta,
+        },
         {
             key: 'education_level',
             label: 'Jenjang pendidikan',
+            required: true,
             options: [
                 ['perguruan_tinggi', 'Perguruan Tinggi'],
                 ['smk', 'SMK'],
@@ -109,17 +115,19 @@ export default function PesertaForm({
         { key: 'nim_nis', label: smk ? 'NISN' : 'NIM' },
         { key: 'major', label: smk ? 'Jurusan / kompetensi keahlian' : 'Program studi / fakultas' },
         { key: 'phone', label: 'No. HP' },
+        // Hanya tampil untuk SMK, opsional
         { key: 'guardian_phone', label: 'No. HP orang tua / wali', hide: !smk },
         {
             key: 'location_id',
             label: 'Lokasi penempatan',
+            required: true,
             options: toOptions(locations),
         },
         { key: 'pembimbing', label: 'Pembimbing lapangan (PTSI)' },
         { key: 'school_supervisor', label: smk ? 'Guru pembimbing' : 'Dosen pembimbing' },
         { key: 'letter_number', label: smk ? 'No. surat dari sekolah' : 'No. surat dari kampus' },
-        { key: 'start_date', label: 'Tanggal mulai magang', type: 'date' },
-        { key: 'end_date', label: 'Tanggal selesai magang', type: 'date' },
+        { key: 'start_date', label: 'Tanggal mulai magang', type: 'date', required: true },
+        { key: 'end_date', label: 'Tanggal selesai magang', type: 'date', required: true },
         // HANYA EDIT: dua kolom sertifikat disembunyikan saat TAMBAH (!peserta = true)
         { key: 'certificate_number', label: 'No. sertifikat', hide: !peserta },
         { key: 'certificate_date', label: 'Tanggal sertifikat', type: 'date', hide: !peserta },
@@ -143,7 +151,7 @@ export default function PesertaForm({
                     {fields
                         .filter((f) => !f.hide)
                         .map((f) => (
-                            <Field key={f.key} label={f.label} error={form.errors[f.key]}>
+                            <Field key={f.key} label={f.required ? `${f.label} *` : f.label} error={form.errors[f.key]}>
                                 {f.options ? (
                                     // Dropdown (jenjang pendidikan, lokasi)
                                     <select

@@ -20,9 +20,4 @@ class Location extends Model
     {
         return $this->hasMany(User::class);
     }
-
-    public function divisions(): HasMany
-    {
-        return $this->hasMany(Division::class);
-    }
 }

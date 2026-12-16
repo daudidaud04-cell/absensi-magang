@@ -40,7 +40,7 @@ class Attendance extends Model
     /**
      * Filter terpusat. Dipakai Riwayat Absensi, dan nanti juga Rekap Bulanan.
      *
-     * @param  array{dari?:?string,sampai?:?string,peserta?:?int,lokasi?:?int,divisi?:?int,status?:?string,flag?:?bool}  $f
+     * @param  array{dari?:?string,sampai?:?string,peserta?:?int,lokasi?:?int,status?:?string,flag?:?bool}  $f
      */
     public function scopeFilter(Builder $query, array $f): Builder
     {
@@ -50,7 +50,6 @@ class Attendance extends Model
             ->when($f['peserta'] ?? null, fn ($q, $v) => $q->where('user_id', $v))
             ->when($f['status'] ?? null, fn ($q, $v) => $q->where('status', $v))
             ->when($f['flag'] ?? null, fn ($q) => $q->where('is_flagged', true))
-            ->when($f['lokasi'] ?? null, fn ($q, $v) => $q->whereHas('user', fn ($u) => $u->where('location_id', $v)))
-            ->when($f['divisi'] ?? null, fn ($q, $v) => $q->whereHas('user', fn ($u) => $u->where('division_id', $v)));
+            ->when($f['lokasi'] ?? null, fn ($q, $v) => $q->whereHas('user', fn ($u) => $u->where('location_id', $v)));
     }
 }

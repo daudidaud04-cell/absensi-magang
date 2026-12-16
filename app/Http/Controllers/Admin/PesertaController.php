@@ -10,6 +10,7 @@ use App\Services\RekapKehadiran;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Password;
 use Inertia\Inertia;
 
 class PesertaController extends Controller
@@ -69,7 +70,7 @@ class PesertaController extends Controller
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'unique:users,email'],
-            'password' => ['required', 'string', 'min:8'],
+            'password' => ['required', 'string', Password::defaults()],
             ...$this->profileRules(true),
         ], $this->pesanValidasi());
 
@@ -117,7 +118,7 @@ class PesertaController extends Controller
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', Rule::unique('users', 'email')->ignore($user->id)],
-            'password' => ['nullable', 'string', 'min:8'],
+            'password' => ['nullable', 'string', Password::defaults()],
             ...$this->profileRules(),
         ], $this->pesanValidasi());
 

@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Attendance;
-use App\Models\Division;
 use App\Models\Location;
 use App\Models\User;
 use Illuminate\Http\Request;
@@ -21,7 +20,6 @@ class RiwayatController extends Controller
             'sampai' => ['nullable', 'date', 'after_or_equal:dari'],
             'peserta' => ['nullable', 'integer'],
             'lokasi' => ['nullable', 'integer'],
-            'divisi' => ['nullable', 'integer'],
             'status' => ['nullable', 'in:'.implode(',', self::STATUSES)],
             'flag' => ['nullable', 'boolean'],
         ]);
@@ -32,7 +30,6 @@ class RiwayatController extends Controller
             'sampai' => $request->query('sampai', today()->toDateString()),
             'peserta' => $request->query('peserta'),
             'lokasi' => $request->query('lokasi'),
-            'divisi' => $request->query('divisi'),
             'status' => $request->query('status'),
             'flag' => $request->boolean('flag'),
         ];
@@ -53,7 +50,7 @@ class RiwayatController extends Controller
         // Tabel: pakai filter lengkap, termasuk status
         $rows = Attendance::query()
             ->filter($filters)
-            ->with(['user:id,name,email,instansi,location_id,division_id', 'user.location:id,name', 'user.division:id,name'])
+            ->with(['user:id,name,email,instansi,location_id', 'user.location:id,name'])
             ->orderByDesc('date')
             ->orderByDesc('time_in')
             ->paginate(25)
@@ -64,11 +61,10 @@ class RiwayatController extends Controller
                 'name' => $a->user?->name,
                 'email' => $a->user?->email,
                 'location' => $a->user?->location?->name,
-                'division' => $a->user?->division?->name,
                 'time_in' => $a->time_in ? substr($a->time_in, 0, 5) : null,
                 'time_out' => $a->time_out ? substr($a->time_out, 0, 5) : null,
                 'status' => $a->status,
-                'source' => $a->source === 'manual' && ! $a->created_by ? 'sistem' : $a->source,
+                'source' => $a->source === 'manual' && ! $a->created_by && ! $a->updated_by ? 'sistem' : $a->source,
                 'logbook' => $a->logbook,
                 'is_flagged' => $a->is_flagged,
                 'flag_notes' => $a->flag_notes,
@@ -81,7 +77,6 @@ class RiwayatController extends Controller
             'statuses' => self::STATUSES,
             'pesertas' => User::where('role', 'magang')->orderBy('name')->get(['id', 'name']),
             'locations' => Location::orderBy('name')->get(['id', 'name']),
-            'divisions' => Division::orderBy('name')->get(['id', 'name', 'location_id']),
         ]);
     }
 }

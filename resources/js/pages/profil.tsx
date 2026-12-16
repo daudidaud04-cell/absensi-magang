@@ -50,10 +50,10 @@ export default function Profil() {
                 </dl>
             </section>
 
-            <Link href="/settings/security" className={`${pCard} flex items-center justify-between`}>
+            <Link href="/settings/profile" className={`${pCard} flex items-center justify-between`}>
                 <span>
-                    <span className="block font-medium">Ganti Kata Sandi</span>
-                    <span className="text-sm text-neutral-500">Perbarui kata sandi akunmu</span>
+                    <span className="block font-medium">Profil</span>
+                    <span className="text-sm text-neutral-500">Ubah nama, email, dan kata sandi</span>
                 </span>
                 <ChevronRight className="h-5 w-5 text-neutral-400" />
             </Link>

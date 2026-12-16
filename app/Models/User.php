@@ -27,7 +27,6 @@ use Illuminate\Support\Facades\Storage;
  * @property string|null $guardian_phone
  * @property string|null $instansi
  * @property string|null $major
- * @property string|null $divisi
  * @property int|null $location_id
  * @property string|null $pembimbing
  * @property string|null $school_supervisor
@@ -60,7 +59,6 @@ use Illuminate\Support\Facades\Storage;
     'education_level',
     'major',
     'location_id',
-    'division_id',
     'school_supervisor',
     'guardian_phone',
     'letter_number',
@@ -142,11 +140,6 @@ class User extends Authenticatable
     public function location(): BelongsTo
     {
         return $this->belongsTo(Location::class);
-    }
-
-    public function division(): BelongsTo
-    {
-        return $this->belongsTo(Division::class);
     }
 
     // BARU: khusus Super Admin

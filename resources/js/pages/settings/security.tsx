@@ -19,9 +19,9 @@ export default function Security(props: Props) {
 
     return (
         <>
-            <Head title="Keamanan akun" />
+            <Head title="Kata sandi" />
 
-            <h1 className="sr-only">Keamanan akun</h1>
+            <h1 className="sr-only">Kata sandi</h1>
 
             <div className="space-y-6">
                 <Heading
@@ -35,19 +35,20 @@ export default function Security(props: Props) {
                     options={{
                         preserveScroll: true,
                     }}
-                    resetOnError={[
-                        'password',
-                        'password_confirmation',
-                        'current_password',
-                    ]}
+                    // DIUBAH: resetOnError dihapus, semua field tetap terisi
+                    // saat ada error supaya mudah diperbaiki
                     resetOnSuccess
+                    // DIUBAH: field yang bermasalah difokuskan dan teksnya
+                    // di-blok, jadi tinggal ketik ulang
                     onError={(errors) => {
                         if (errors.password) {
                             passwordInput.current?.focus();
+                            passwordInput.current?.select();
                         }
 
                         if (errors.current_password) {
                             currentPasswordInput.current?.focus();
+                            currentPasswordInput.current?.select();
                         }
                     }}
                     className="space-y-6"
@@ -141,7 +142,7 @@ export default function Security(props: Props) {
 Security.layout = {
     breadcrumbs: [
         {
-            title: 'Keamanan akun',
+            title: 'Kata sandi',
             href: edit(),
         },
     ],

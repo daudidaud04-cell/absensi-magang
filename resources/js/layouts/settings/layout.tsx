@@ -1,4 +1,4 @@
-import { Link } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 import type { PropsWithChildren } from 'react';
 import Heading from '@/components/heading';
 import { Button } from '@/components/ui/button';
@@ -10,19 +10,28 @@ import { edit } from '@/routes/profile';
 import { edit as editSecurity } from '@/routes/security';
 import type { NavItem } from '@/types';
 
-const sidebarNavItems: NavItem[] = [
+type Shared = {
+    auth: { user: { role?: string } | null };
+};
+
+const navPeserta: NavItem[] = [
     {
-        title: 'Profile',
+        title: 'Nama dan email',
         href: edit(),
         icon: null,
     },
     {
-        title: 'Security',
+        title: 'Kata sandi',
         href: editSecurity(),
         icon: null,
     },
+];
+
+// Admin dan Super Admin masih punya pengaturan tampilan (tema)
+const navAdmin: NavItem[] = [
+    ...navPeserta,
     {
-        title: 'Appearance',
+        title: 'Tampilan',
         href: editAppearance(),
         icon: null,
     },
@@ -30,19 +39,22 @@ const sidebarNavItems: NavItem[] = [
 
 export default function SettingsLayout({ children }: PropsWithChildren) {
     const { isCurrentOrParentUrl } = useCurrentUrl();
+    const role = usePage<Shared>().props.auth.user?.role;
+
+    const sidebarNavItems = role === 'magang' ? navPeserta : navAdmin;
 
     return (
         <div className="px-4 py-6">
             <Heading
-                title="Settings"
-                description="Manage your profile and account settings"
+                title="Profil"
+                description="Kelola profil dan pengaturan akunmu"
             />
 
             <div className="flex flex-col lg:flex-row lg:space-x-12">
                 <aside className="w-full max-w-xl lg:w-48">
                     <nav
                         className="flex flex-col space-y-1 space-x-0"
-                        aria-label="Settings"
+                        aria-label="Pengaturan"
                     >
                         {sidebarNavItems.map((item, index) => (
                             <Button
