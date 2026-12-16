@@ -4,19 +4,19 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | Password Reset Language Lines
+    | Baris Bahasa Reset Kata Sandi
     |--------------------------------------------------------------------------
     |
-    | The following language lines are the default lines which match reasons
-    | that are given by the password broker for a password update attempt
-    | outcome such as failure due to an invalid password / reset token.
+    | Baris berikut adalah pesan bawaan yang sesuai dengan alasan yang
+    | diberikan oleh password broker saat percobaan ubah kata sandi,
+    | misalnya gagal karena kata sandi atau token reset tidak valid.
     |
     */
 
-    'reset' => 'Your password has been reset.',
-    'sent' => 'We have emailed your password reset link.',
-    'throttled' => 'Please wait before retrying.',
-    'token' => 'This password reset token is invalid.',
-    'user' => "We can't find a user with that email address.",
+    'reset' => 'Kata sandi Anda berhasil diatur ulang.',
+    'sent' => 'Kami telah mengirim link atur ulang kata sandi ke email Anda.',
+    'throttled' => 'Mohon tunggu sebelum mencoba lagi.',
+    'token' => 'Link atur ulang kata sandi tidak valid atau sudah kedaluwarsa. Silakan minta link baru.',
+    'user' => 'Kami tidak menemukan pengguna dengan alamat email tersebut.',
 
 ];
