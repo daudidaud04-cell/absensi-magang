@@ -87,8 +87,21 @@ class RekapSheet implements FromCollection, WithHeadings, WithTitle, WithStyles,
         $n    = $this->users->count();
         $last = max(self::FIRST, 4 + $n);
 
-        $persen = $this->users->map(fn ($u) => $this->hitung[$u->id]['persen'])->filter(fn ($p) => $p !== null);
-        $rata   = $persen->isEmpty() ? '-' : round($persen->avg()) . '%';
+        // Persentase gabungan, sama dengan total di halaman rekap
+        $totalHadir = $this->users->sum(
+            fn ($u) => $this->hitung[$u->id]['hadir']
+                + $this->hitung[$u->id]['terlambat']
+        );
+
+        $totalEfektif = $this->users->sum(
+            fn ($u) => $this->hitung[$u->id]['hari_kerja']
+                - $this->hitung[$u->id]['izin']
+                - $this->hitung[$u->id]['sakit']
+        );
+
+        $gabungan = $totalEfektif > 0
+            ? min(100, round($totalHadir / $totalEfektif * 100)) . '%'
+            : '-';
 
         Tampilan::judul(
             $sheet,
@@ -98,7 +111,7 @@ class RekapSheet implements FromCollection, WithHeadings, WithTitle, WithStyles,
         );
 
         $sheet->mergeCells('A3:' . self::LAST . '3');
-        $sheet->setCellValue('A3', "Jumlah peserta: {$n}   |   Rata-rata kehadiran: {$rata}   |   Dicetak: " . now()->format('d/m/Y H:i'));
+        $sheet->setCellValue('A3', "Jumlah peserta: {$n}   |   Persentase kehadiran keseluruhan: {$gabungan}   |   Dicetak: " . now()->format('d/m/Y H:i'));
         $sheet->getStyle('A3')->applyFromArray(['font' => ['italic' => true, 'size' => 10, 'color' => ['rgb' => '64748B']]]);
 
         Tampilan::header($sheet, 'A4:' . self::LAST . '4');

@@ -2,7 +2,7 @@ import SiamLayout from '@/components/siam/layout';
 import { fieldCls, focusRing, PageHeader, Panel, rowBtn } from '@/components/siam/kit';
 import { Link, router } from '@inertiajs/react';
 import { ChevronDown, ChevronLeft, ChevronRight, Search } from 'lucide-react';
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 
 type Log = {
     id: number;
@@ -35,10 +35,14 @@ type Filters = {
     per_page: string | number;
 };
 
+type Admin = { id: number; name: string };
+
+type Opsi = { id: string | number; name: string };
+
 type Props = {
     logs: Paginator;
     filters: Filters;
-    admins: { id: number; name: string }[];
+    admins: Admin[];
     kelompok: [string, string][];
     perHalaman: number[];
 };
@@ -124,6 +128,95 @@ function Rincian({ log }: { log: Log }) {
     );
 }
 
+// Dropdown yang bisa diketik, dipakai untuk filter aksi dan admin
+function PilihCari({
+    opsi,
+    value,
+    onChange,
+    labelSemua,
+    petunjuk,
+}: {
+    opsi: Opsi[];
+    value: string | number;
+    onChange: (id: string) => void;
+    labelSemua: string;
+    petunjuk: string;
+}) {
+    // null = daftar tertutup
+    const [cari, setCari] = useState<string | null>(null);
+    const inputRef = useRef<HTMLInputElement>(null);
+
+    const terbuka = cari !== null;
+    const terpilih = opsi.find((o) => String(o.id) === String(value));
+    const hasil = opsi.filter((o) => o.name.toLowerCase().includes((cari ?? '').trim().toLowerCase()));
+
+    // Tutup daftar sekaligus lepas fokus, supaya ketikan berikutnya tidak menempel ke pilihan lama
+    const tutup = () => {
+        setCari(null);
+        inputRef.current?.blur();
+    };
+
+    const pilih = (id: string) => {
+        onChange(id);
+        tutup();
+    };
+
+    return (
+        <div className="relative">
+            <input
+                ref={inputRef}
+                type="text"
+                value={cari ?? terpilih?.name ?? ''}
+                placeholder={terbuka ? petunjuk : labelSemua}
+                aria-label={petunjuk}
+                autoComplete="off"
+                onFocus={() => setCari('')}
+                onClick={() => setCari((c) => c ?? '')}
+                onBlur={() => setCari(null)}
+                onChange={(e) => setCari(e.target.value)}
+                onKeyDown={(e) => {
+                    if (e.key === 'Escape') tutup();
+
+                    if (e.key === 'Enter' && cari !== null) {
+                        e.preventDefault();
+
+                        if (cari.trim() === '') tutup();
+                        else if (hasil[0]) pilih(String(hasil[0].id));
+                    }
+                }}
+                className={`${fieldCls} w-full pr-9 ${terbuka ? 'cursor-text' : 'cursor-pointer'}`}
+            />
+
+            <ChevronDown
+                className={`pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-muted-foreground transition ${terbuka ? 'rotate-180' : ''}`}
+            />
+
+            {terbuka && (
+                <ul className="absolute z-20 max-h-96 w-full overflow-auto border border-gray-500 bg-[#edf2f9] text-base shadow-md">
+                    {[{ id: '', name: labelSemua }, ...hasil].map((o) => {
+                        const aktif = String(o.id) === String(value ?? '');
+
+                        return (
+                            <li key={o.id}>
+                                <button
+                                    type="button"
+                                    onMouseDown={(e) => e.preventDefault()}
+                                    onClick={() => pilih(String(o.id))}
+                                    className={`block w-full truncate px-5 py-1 text-left hover:bg-[#1967d2] hover:text-white ${aktif ? 'bg-[#1967d2] text-white' : ''}`}
+                                >
+                                    {o.name}
+                                </button>
+                            </li>
+                        );
+                    })}
+
+                    {hasil.length === 0 && <li className="px-5 py-1 text-muted-foreground">Tidak ditemukan</li>}
+                </ul>
+            )}
+        </div>
+    );
+}
+
 export default function AdminLog({ logs, filters, admins, kelompok, perHalaman }: Props) {
     const [f, setF] = useState<Filters>({ ...kosong, ...filters });
     const [buka, setBuka] = useState<number | null>(null);
@@ -177,23 +270,21 @@ export default function AdminLog({ logs, filters, admins, kelompok, perHalaman }
                             />
                         </div>
 
-                        <select value={f.aksi} onChange={(e) => set('aksi', e.target.value)} className={fieldCls}>
-                            <option value="">Semua aksi</option>
-                            {kelompok.map(([key, label]) => (
-                                <option key={key} value={key}>
-                                    {label}
-                                </option>
-                            ))}
-                        </select>
+                        <PilihCari
+                            opsi={kelompok.map(([id, name]) => ({ id, name }))}
+                            value={f.aksi}
+                            onChange={(id) => set('aksi', id)}
+                            labelSemua="Semua aksi"
+                            petunjuk="Ketik nama aksi…"
+                        />
 
-                        <select value={f.admin} onChange={(e) => set('admin', e.target.value)} className={fieldCls}>
-                            <option value="">Semua admin</option>
-                            {admins.map((a) => (
-                                <option key={a.id} value={a.id}>
-                                    {a.name}
-                                </option>
-                            ))}
-                        </select>
+                        <PilihCari
+                            opsi={admins}
+                            value={f.admin}
+                            onChange={(id) => set('admin', id)}
+                            labelSemua="Semua admin"
+                            petunjuk="Ketik nama admin…"
+                        />
 
                         <input
                             type="date"

@@ -4,7 +4,9 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
+use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 
@@ -62,14 +64,7 @@ class ActivityLogController extends Controller
                 'per_page' => $perPage,
             ],
             'perHalaman' => self::PER_HALAMAN,
-            // Dropdown filter admin: hanya admin yang pernah punya log
-            'admins' => ActivityLog::query()
-                ->whereNotNull('user_id')
-                ->select('user_id', 'user_name')
-                ->distinct()
-                ->orderBy('user_name')
-                ->get()
-                ->map(fn ($a) => ['id' => $a->user_id, 'name' => $a->user_name]),
+            'admins' => $this->daftarAdmin(),
             // Kelompok aksi (awalan sebelum titik)
             'kelompok' => [
                 ['auth', 'Login / Logout'],
@@ -86,5 +81,29 @@ class ActivityLogController extends Controller
                 ['ekspor', 'Unduhan / ekspor'],
             ],
         ]);
+    }
+
+    /** Semua akun admin saat ini, ditambah pelaku lama yang masih ada di log */
+    private function daftarAdmin(): Collection
+    {
+        $akun = User::query()
+            ->whereIn('role', ['admin', 'superadmin'])
+            ->orderBy('name')
+            ->get(['id', 'name']);
+
+        $lama = ActivityLog::query()
+            ->whereNotNull('user_id')
+            ->whereNotIn('user_id', $akun->pluck('id'))
+            ->orderByDesc('id')
+            ->get(['user_id', 'user_name'])
+            ->unique('user_id') // satu akun satu baris, pakai nama terakhir
+            ->sortBy('user_name')
+            ->map(fn ($a) => ['id' => $a->user_id, 'name' => "{$a->user_name} (akun lama)"]);
+
+        return $akun
+            ->map(fn ($u) => ['id' => $u->id, 'name' => $u->name])
+            ->toBase()
+            ->concat($lama)
+            ->values();
     }
 }

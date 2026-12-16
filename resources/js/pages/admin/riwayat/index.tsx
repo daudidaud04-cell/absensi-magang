@@ -1,6 +1,7 @@
 import SiamLayout from '@/components/siam/layout';
 import { Link, router } from '@inertiajs/react';
-import { ChevronLeft, ChevronRight, Flag } from 'lucide-react';
+import { ChevronDown, ChevronLeft, ChevronRight, Flag } from 'lucide-react';
+import { useRef, useState } from 'react';
 
 // ======================================================
 // TYPES
@@ -50,6 +51,8 @@ type Props = {
     locations: { id: number; name: string }[];
 };
 
+type Opsi = { id: string | number; name: string };
+
 // ======================================================
 // KONSTANTA & HELPERS
 // ======================================================
@@ -74,6 +77,99 @@ const fmtDate = (s: string) =>
 
 const fieldClass = `h-10 w-full rounded-xl border bg-background px-3 text-sm ${focusRing}`;
 
+const kapital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+// ======================================================
+// DROPDOWN YANG BISA DIKETIK
+// ======================================================
+
+function PilihCari({
+    opsi,
+    value,
+    onChange,
+    labelSemua,
+    petunjuk,
+}: {
+    opsi: Opsi[];
+    value: string | number | null;
+    onChange: (id: string) => void;
+    labelSemua: string;
+    petunjuk: string;
+}) {
+    // null = daftar tertutup
+    const [cari, setCari] = useState<string | null>(null);
+    const inputRef = useRef<HTMLInputElement>(null);
+
+    const terbuka = cari !== null;
+    const terpilih = opsi.find((o) => String(o.id) === String(value ?? ''));
+    const hasil = opsi.filter((o) => o.name.toLowerCase().includes((cari ?? '').trim().toLowerCase()));
+
+    const tutup = () => {
+        setCari(null);
+        inputRef.current?.blur();
+    };
+
+    const pilih = (id: string) => {
+        onChange(id);
+        tutup();
+    };
+
+    return (
+        <div className="relative text-foreground">
+            <input
+                ref={inputRef}
+                type="text"
+                value={cari ?? terpilih?.name ?? ''}
+                placeholder={terbuka ? petunjuk : labelSemua}
+                aria-label={petunjuk}
+                autoComplete="off"
+                onFocus={() => setCari('')}
+                onClick={() => setCari((c) => c ?? '')}
+                onBlur={() => setCari(null)}
+                onChange={(e) => setCari(e.target.value)}
+                onKeyDown={(e) => {
+                    if (e.key === 'Escape') tutup();
+
+                    if (e.key === 'Enter' && cari !== null) {
+                        e.preventDefault();
+
+                        if (cari.trim() === '') tutup();
+                        else if (hasil[0]) pilih(String(hasil[0].id));
+                    }
+                }}
+                className={`${fieldClass} pr-9 ${terbuka ? 'cursor-text' : 'cursor-pointer'}`}
+            />
+
+            <ChevronDown
+                className={`pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-muted-foreground transition ${terbuka ? 'rotate-180' : ''}`}
+            />
+
+            {terbuka && (
+                <ul className="absolute z-20 max-h-96 w-full overflow-auto border border-gray-500 bg-[#edf2f9] text-base shadow-md">
+                    {[{ id: '', name: labelSemua }, ...hasil].map((o) => {
+                        const aktif = String(o.id) === String(value ?? '');
+
+                        return (
+                            <li key={o.id}>
+                                <button
+                                    type="button"
+                                    onMouseDown={(e) => e.preventDefault()}
+                                    onClick={() => pilih(String(o.id))}
+                                    className={`block w-full truncate px-5 py-1 text-left hover:bg-[#1967d2] hover:text-white ${aktif ? 'bg-[#1967d2] text-white' : ''}`}
+                                >
+                                    {o.name}
+                                </button>
+                            </li>
+                        );
+                    })}
+
+                    {hasil.length === 0 && <li className="px-5 py-1 text-muted-foreground">Tidak ditemukan</li>}
+                </ul>
+            )}
+        </div>
+    );
+}
+
 // ======================================================
 // HALAMAN
 // ======================================================
@@ -82,6 +178,9 @@ export default function RiwayatIndex({ rows, filters, counts, statuses, pesertas
     // Kirim filter ke server. Nilai kosong dibuang supaya URL tetap bersih.
     const apply = (patch: Partial<Record<keyof Filters, string | boolean | null>>) => {
         const next: Record<string, string | boolean | null | number | undefined> = { ...filters, ...patch };
+
+        // Laravel membaca "1" sebagai true, sedangkan teks "true" ditolak aturan boolean
+        next.flag = next.flag ? '1' : null;
 
         const clean = Object.fromEntries(
             Object.entries(next).filter(([, v]) => v !== null && v !== '' && v !== false),
@@ -140,60 +239,45 @@ export default function RiwayatIndex({ rows, filters, counts, statuses, pesertas
                             />
                         </label>
 
-                        <label className="space-y-1 text-xs text-muted-foreground">
-                            Peserta
-                            <select
-                                value={filters.peserta ?? ''}
-                                onChange={(e) => apply({ peserta: e.target.value })}
-                                className={fieldClass}
-                            >
-                                <option value="">Semua peserta</option>
-                                {pesertas.map((p) => (
-                                    <option key={p.id} value={p.id}>
-                                        {p.name}
-                                    </option>
-                                ))}
-                            </select>
-                        </label>
+                        <div className="space-y-1 text-xs text-muted-foreground">
+                            <p>Peserta</p>
+                            <PilihCari
+                                opsi={pesertas}
+                                value={filters.peserta}
+                                onChange={(id) => apply({ peserta: id })}
+                                labelSemua="Semua peserta"
+                                petunjuk="Ketik nama peserta…"
+                            />
+                        </div>
 
-                        <label className="space-y-1 text-xs text-muted-foreground">
-                            Lokasi
-                            <select
-                                value={filters.lokasi ?? ''}
-                                onChange={(e) => apply({ lokasi: e.target.value })}
-                                className={fieldClass}
-                            >
-                                <option value="">Semua lokasi</option>
-                                {locations.map((l) => (
-                                    <option key={l.id} value={l.id}>
-                                        {l.name}
-                                    </option>
-                                ))}
-                            </select>
-                        </label>
+                        <div className="space-y-1 text-xs text-muted-foreground">
+                            <p>Lokasi</p>
+                            <PilihCari
+                                opsi={locations}
+                                value={filters.lokasi}
+                                onChange={(id) => apply({ lokasi: id })}
+                                labelSemua="Semua lokasi"
+                                petunjuk="Ketik nama lokasi…"
+                            />
+                        </div>
 
-                        <label className="space-y-1 text-xs text-muted-foreground">
-                            Status
-                            <select
-                                value={filters.status ?? ''}
-                                onChange={(e) => apply({ status: e.target.value })}
-                                className={`${fieldClass} capitalize`}
-                            >
-                                <option value="">Semua status</option>
-                                {statuses.map((s) => (
-                                    <option key={s} value={s}>
-                                        {s}
-                                    </option>
-                                ))}
-                            </select>
-                        </label>
+                        <div className="space-y-1 text-xs text-muted-foreground">
+                            <p>Status</p>
+                            <PilihCari
+                                opsi={statuses.map((s) => ({ id: s, name: kapital(s) }))}
+                                value={filters.status}
+                                onChange={(id) => apply({ status: id })}
+                                labelSemua="Semua status"
+                                petunjuk="Ketik status…"
+                            />
+                        </div>
                     </div>
 
                     <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
                         <label className="inline-flex items-center gap-2 text-sm">
                             <input
                                 type="checkbox"
-                                checked={filters.flag}
+                                checked={Boolean(filters.flag)}
                                 onChange={(e) => apply({ flag: e.target.checked })}
                                 className="size-4 rounded border"
                             />

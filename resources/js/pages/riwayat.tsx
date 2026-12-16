@@ -1,6 +1,6 @@
-import { Head, Link, usePage } from '@inertiajs/react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
+import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import { fmtDate, fmtDuration, fmtTime, pCard, StatusPill } from '@/components/siam/peserta-ui';
 import type { AttendanceX } from '@/components/siam/peserta-ui';
 
@@ -32,11 +32,21 @@ export default function Riwayat({ month, prev, next, summary, records }: Props) 
     const initialDate = queryDate && queryDate.startsWith(month) ? queryDate : null;
 
     const [selected, setSelected] = useState<string | null>(initialDate);
+    const dateRef = useRef<HTMLInputElement>(null);
 
     // Pindah bulan atau tanggal dari alamat berubah: sinkronkan pilihan
     useEffect(() => {
         setSelected(initialDate);
     }, [month, initialDate]);
+
+    // Dipanggil saat tanggal dipilih dari tombol kalender
+    const lompatKe = (v: string) => {
+        if (!v) return;
+
+        // Masih di bulan yang sama: cukup pilih tanggalnya
+        if (v.startsWith(month)) setSelected(v);
+        else router.get('/riwayat', { month: v.slice(0, 7), date: v });
+    };
 
     const [y, m] = month.split('-').map(Number);
     const label = new Date(y, m - 1, 1).toLocaleDateString('id-ID', { month: 'long', year: 'numeric' });
@@ -53,22 +63,46 @@ export default function Riwayat({ month, prev, next, summary, records }: Props) 
         <>
             <Head title="Riwayat" />
 
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-2">
                 <h1 className="text-2xl font-bold">Riwayat</h1>
-                <div className="flex items-center gap-1 rounded-full bg-white px-1 py-1 shadow">
-                    <Link href={`/riwayat?month=${prev}`} className="rounded-full p-1.5 hover:bg-neutral-100">
-                        <ChevronLeft className="h-5 w-5" />
-                    </Link>
-                    <span className="min-w-28 text-center text-sm font-medium capitalize">{label}</span>
-                    {next ? (
-                        <Link href={`/riwayat?month=${next}`} className="rounded-full p-1.5 hover:bg-neutral-100">
-                            <ChevronRight className="h-5 w-5" />
+
+                <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-1 rounded-full bg-white px-1 py-1 shadow">
+                        <Link href={`/riwayat?month=${prev}`} className="rounded-full p-1.5 hover:bg-neutral-100">
+                            <ChevronLeft className="h-5 w-5" />
                         </Link>
-                    ) : (
-                        <span className="p-1.5 text-neutral-300">
-                            <ChevronRight className="h-5 w-5" />
-                        </span>
-                    )}
+                        <span className="min-w-28 text-center text-sm font-medium capitalize">{label}</span>
+                        {next ? (
+                            <Link href={`/riwayat?month=${next}`} className="rounded-full p-1.5 hover:bg-neutral-100">
+                                <ChevronRight className="h-5 w-5" />
+                            </Link>
+                        ) : (
+                            <span className="p-1.5 text-neutral-300">
+                                <ChevronRight className="h-5 w-5" />
+                            </span>
+                        )}
+                    </div>
+
+                    <div className="relative">
+                        <button
+                            type="button"
+                            onClick={() => dateRef.current?.showPicker()}
+                            aria-label="Pilih tanggal"
+                            className="rounded-full bg-white p-2.5 shadow hover:bg-neutral-100"
+                        >
+                            <CalendarDays className="h-5 w-5" />
+                        </button>
+                        <input
+                            ref={dateRef}
+                            type="date"
+                            value={selected ?? ''}
+                            max={todayKey}
+                            onChange={(e) => lompatKe(e.target.value)}
+                            tabIndex={-1}
+                            aria-hidden="true"
+                            className="pointer-events-none absolute right-0 bottom-0 h-0 w-0 opacity-0"
+                        />
+                    </div>
                 </div>
             </div>
 

@@ -567,7 +567,7 @@ export default function AdminDashboard({ date, stats, rows, belum }: Props) {
     return (
         <SiamLayout title="Dashboard Admin">
             <div className="@container space-y-5">
-                {/* HEADER */}
+             {/* HEADER */}
                 <div className="flex flex-col gap-4 rounded-2xl border bg-card p-5 shadow-sm @3xl:flex-row @3xl:items-center @3xl:justify-between">
                     <div className="min-w-0">
                         <p className="text-sm font-medium text-muted-foreground">Sistem Informasi Absensi Magang</p>
@@ -618,8 +618,9 @@ export default function AdminDashboard({ date, stats, rows, belum }: Props) {
                             Absen Manual
                         </Link>
 
+                        {/* Unduhan memakai <a>, bukan Link Inertia */}
                         <a
-                            href="#ekspor"
+                            href="/admin/rekap/export"
                             className={`inline-flex h-11 items-center gap-2 rounded-xl border bg-background px-4 text-sm font-semibold text-foreground transition hover:bg-muted ${focusRing}`}
                         >
                             <Download className="size-4" />
