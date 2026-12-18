@@ -1,7 +1,7 @@
 import SiamLayout from '@/components/siam/layout';
 import { Link, router } from '@inertiajs/react';
-import { ChevronDown, ChevronLeft, ChevronRight, Flag } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { ChevronDown, ChevronLeft, ChevronRight, Flag, X } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 
 // ======================================================
 // TYPES
@@ -15,9 +15,14 @@ type Row = {
     location: string | null;
     time_in: string | null;
     time_out: string | null;
+    has_image_in: boolean;
+    has_image_out: boolean;
+    distance_in: number | null;
+    distance_out: number | null;
     status: string;
     source: string;
     logbook: string | null;
+    admin_notes: string | null;
     is_flagged: boolean;
     flag_notes: string | null;
 };
@@ -78,6 +83,141 @@ const fmtDate = (s: string) =>
 const fieldClass = `h-10 w-full rounded-xl border bg-background px-3 text-sm ${focusRing}`;
 
 const kapital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+const labelSumber = (s: string) => (s === 'sistem' ? 'Sistem' : s === 'manual' ? 'Manual (admin)' : 'Mandiri');
+
+// ======================================================
+// THUMBNAIL SELFIE (di kolom Masuk / Pulang)
+// ======================================================
+
+function FotoThumb({ src, flagged, onOpen }: { src: string | null; flagged: boolean; onOpen: () => void }) {
+    // Tidak ada foto (alpha, izin, belum pulang): kotak abu-abu kosong
+    if (!src) {
+        return <span className="size-9 shrink-0 rounded-lg bg-muted" aria-hidden />;
+    }
+
+    return (
+        <button
+            type="button"
+            onClick={onOpen}
+            aria-label="Lihat foto selfie"
+            className={`size-9 shrink-0 overflow-hidden rounded-lg ring-2 transition hover:opacity-90 ${focusRing} ${
+                flagged ? 'ring-red-500' : 'ring-border hover:ring-muted-foreground'
+            }`}
+        >
+            <img src={src} alt="Selfie" loading="lazy" className="size-full object-cover" />
+        </button>
+    );
+}
+
+// ======================================================
+// MODAL DETAIL
+// ======================================================
+
+function DetailModal({ row, onClose }: { row: Row; onClose: () => void }) {
+    // Tutup dengan tombol Escape
+    useEffect(() => {
+        const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+        window.addEventListener('keydown', onKey);
+
+        return () => window.removeEventListener('keydown', onKey);
+    }, [onClose]);
+
+    return (
+        <div
+            onClick={onClose}
+            role="dialog"
+            aria-modal="true"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
+        >
+            <div
+                onClick={(e) => e.stopPropagation()}
+                className="max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-2xl border bg-card p-5 shadow-xl"
+            >
+                <div className="mb-4 flex items-start justify-between gap-3">
+                    <div>
+                        <p className="text-lg font-semibold">{row.name ?? '–'}</p>
+                        <p className="text-sm text-muted-foreground">
+                            {fmtDate(row.date)} · {row.location ?? '–'}
+                        </p>
+                        <div className="mt-2 flex flex-wrap items-center gap-2">
+                            <span
+                                className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium capitalize ${statusBadge[row.status] ?? 'bg-muted'}`}
+                            >
+                                {row.status}
+                            </span>
+                            <span className="text-xs text-muted-foreground">{labelSumber(row.source)}</span>
+                        </div>
+                    </div>
+
+                    <button
+                        type="button"
+                        onClick={onClose}
+                        aria-label="Tutup"
+                        className={`rounded-full p-1.5 text-muted-foreground transition hover:bg-muted ${focusRing}`}
+                    >
+                        <X className="size-5" />
+                    </button>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                    {(['in', 'out'] as const).map((t) => {
+                        const ada = t === 'in' ? row.has_image_in : row.has_image_out;
+                        const jam = t === 'in' ? row.time_in : row.time_out;
+                        const jarak = t === 'in' ? row.distance_in : row.distance_out;
+
+                        return (
+                            <div key={t}>
+                                <p className="mb-1 text-sm font-medium">
+                                    {t === 'in' ? 'Masuk' : 'Pulang'} · {jam ?? '–'}
+                                </p>
+
+                                {ada ? (
+                                    <img
+                                        src={`/foto/${row.id}/${t}`}
+                                        alt={`Selfie ${t === 'in' ? 'masuk' : 'pulang'}`}
+                                        className="aspect-[3/4] w-full rounded-xl bg-muted object-cover"
+                                    />
+                                ) : (
+                                    <div className="flex aspect-[3/4] w-full items-center justify-center rounded-xl bg-muted text-sm text-muted-foreground">
+                                        Tidak ada foto
+                                    </div>
+                                )}
+
+                                {jarak != null && (
+                                    <p className="mt-1 text-xs text-muted-foreground">
+                                        Jarak dari lokasi: {Math.round(jarak)} m
+                                    </p>
+                                )}
+                            </div>
+                        );
+                    })}
+                </div>
+
+                {row.logbook && (
+                    <div className="mt-4">
+                        <p className="mb-1 text-sm text-muted-foreground">Logbook</p>
+                        <p className="rounded-xl bg-muted/60 p-3 text-sm whitespace-pre-line">{row.logbook}</p>
+                    </div>
+                )}
+
+                {row.admin_notes && (
+                    <div className="mt-3">
+                        <p className="mb-1 text-sm text-muted-foreground">Catatan admin</p>
+                        <p className="rounded-xl bg-muted/60 p-3 text-sm whitespace-pre-line">{row.admin_notes}</p>
+                    </div>
+                )}
+
+                {row.is_flagged && (
+                    <p className="mt-3 flex items-start gap-2 rounded-xl bg-red-50 p-3 text-sm text-red-700">
+                        <Flag className="mt-0.5 size-4 shrink-0" />
+                        Mencurigakan{row.flag_notes ? `: ${row.flag_notes}` : ''}
+                    </p>
+                )}
+            </div>
+        </div>
+    );
+}
 
 // ======================================================
 // DROPDOWN YANG BISA DIKETIK
@@ -175,6 +315,8 @@ function PilihCari({
 // ======================================================
 
 export default function RiwayatIndex({ rows, filters, counts, statuses, pesertas, locations }: Props) {
+    const [detail, setDetail] = useState<Row | null>(null);
+
     // Kirim filter ke server. Nilai kosong dibuang supaya URL tetap bersih.
     const apply = (patch: Partial<Record<keyof Filters, string | boolean | null>>) => {
         const next: Record<string, string | boolean | null | number | undefined> = { ...filters, ...patch };
@@ -317,7 +459,7 @@ export default function RiwayatIndex({ rows, filters, counts, statuses, pesertas
 
                                     <tbody className="divide-y">
                                         {rows.data.map((r, i) => (
-                                            <tr key={r.id} className="align-top transition hover:bg-muted/50">
+                                            <tr key={r.id} className="align-middle transition hover:bg-muted/50">
                                                 <td className="py-3 pr-2 text-muted-foreground tabular-nums">
                                                     {start + i}
                                                 </td>
@@ -331,9 +473,27 @@ export default function RiwayatIndex({ rows, filters, counts, statuses, pesertas
 
                                                 <td className="px-3 py-3">{r.location ?? '–'}</td>
 
-                                                <td className="px-3 py-3 tabular-nums">{r.time_in ?? '–'}</td>
+                                                <td className="px-3 py-3">
+                                                    <div className="flex items-center gap-2">
+                                                        <FotoThumb
+                                                            src={r.has_image_in ? `/foto/${r.id}/in?thumb=1` : null}
+                                                            flagged={r.is_flagged}
+                                                            onOpen={() => setDetail(r)}
+                                                        />
+                                                        <span className="tabular-nums">{r.time_in ?? '–'}</span>
+                                                    </div>
+                                                </td>
 
-                                                <td className="px-3 py-3 tabular-nums">{r.time_out ?? '–'}</td>
+                                                <td className="px-3 py-3">
+                                                    <div className="flex items-center gap-2">
+                                                        <FotoThumb
+                                                            src={r.has_image_out ? `/foto/${r.id}/out?thumb=1` : null}
+                                                            flagged={r.is_flagged}
+                                                            onOpen={() => setDetail(r)}
+                                                        />
+                                                        <span className="tabular-nums">{r.time_out ?? '–'}</span>
+                                                    </div>
+                                                </td>
 
                                                 <td className="px-3 py-3">
                                                     <span
@@ -343,8 +503,8 @@ export default function RiwayatIndex({ rows, filters, counts, statuses, pesertas
                                                     </span>
                                                 </td>
 
-                                                <td className="px-3 py-3 text-xs text-muted-foreground capitalize">
-                                                    {r.source === 'sistem' ? 'Sistem' : r.source === 'manual' ? 'Manual (admin)' : 'Mandiri'}
+                                                <td className="px-3 py-3 text-xs text-muted-foreground">
+                                                    {labelSumber(r.source)}
                                                 </td>
 
                                                 <td className="max-w-64 py-3">
@@ -359,6 +519,16 @@ export default function RiwayatIndex({ rows, filters, counts, statuses, pesertas
                                                         <p className="line-clamp-2 text-xs text-muted-foreground">
                                                             {r.logbook}
                                                         </p>
+                                                    )}
+
+                                                    {(r.has_image_in || r.has_image_out || r.logbook) && (
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => setDetail(r)}
+                                                            className={`mt-1 block text-xs font-medium text-primary hover:underline ${focusRing}`}
+                                                        >
+                                                            Lihat detail
+                                                        </button>
                                                     )}
                                                 </td>
                                             </tr>
@@ -417,6 +587,8 @@ export default function RiwayatIndex({ rows, filters, counts, statuses, pesertas
                     )}
                 </div>
             </div>
+
+            {detail && <DetailModal row={detail} onClose={() => setDetail(null)} />}
         </SiamLayout>
     );
 }

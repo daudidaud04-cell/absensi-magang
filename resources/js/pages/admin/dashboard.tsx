@@ -12,6 +12,7 @@ import {
     Plus,
     RefreshCw,
     TriangleAlert,
+    X,
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ComponentType, ReactNode } from 'react';
@@ -329,24 +330,29 @@ function StatusBadge({ status }: { status: string }) {
     );
 }
 
-function PhotoLinks({ r }: { r: Row }) {
-    const cls = `rounded-lg border px-2.5 py-1 text-xs font-medium transition hover:bg-muted ${focusRing}`;
-
+// Thumbnail selfie langsung tampil, klik untuk memperbesar
+function PhotoThumbs({ r, onOpen }: { r: Row; onOpen: (id: number) => void }) {
     if (!r.has_in && !r.has_out) return <span className="text-muted-foreground">–</span>;
 
-    return (
-        <div className="flex gap-1.5">
-            {r.has_in && (
-                <a href={`/foto/${r.id}/in`} target="_blank" rel="noreferrer" className={cls}>
-                    Masuk
-                </a>
-            )}
+    const thumb = (type: 'in' | 'out', label: string) => (
+        <button
+            type="button"
+            onClick={() => onOpen(r.id)}
+            title={`Foto ${label}`}
+            aria-label={`Lihat foto ${label} ${r.name}`}
+            className={`size-9 shrink-0 overflow-hidden rounded-lg ring-2 transition hover:opacity-90 ${focusRing} ${
+                r.is_flagged ? 'ring-red-500' : 'ring-border hover:ring-muted-foreground'
+            }`}
+        >
+            <img src={`/foto/${r.id}/${type}?thumb=1`} alt={`Foto ${label}`} loading="lazy" className="size-full object-cover" />
+        </button>
+    );
 
-            {r.has_out && (
-                <a href={`/foto/${r.id}/out`} target="_blank" rel="noreferrer" className={cls}>
-                    Pulang
-                </a>
-            )}
+    return (
+        <div className="flex items-center gap-1.5">
+            {r.has_in && thumb('in', 'masuk')}
+
+            {r.has_out && thumb('out', 'pulang')}
         </div>
     );
 }
@@ -390,6 +396,96 @@ function NameCell({ r }: { r: Row }) {
 }
 
 // ======================================================
+// MODAL FOTO
+// ======================================================
+
+function PhotoModal({ r, onClose }: { r: Row; onClose: () => void }) {
+    // Tutup dengan tombol Escape
+    useEffect(() => {
+        const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+
+        window.addEventListener('keydown', onKey);
+
+        return () => window.removeEventListener('keydown', onKey);
+    }, [onClose]);
+
+    return (
+        <div
+            onClick={onClose}
+            role="dialog"
+            aria-modal="true"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
+        >
+            <div
+                onClick={(e) => e.stopPropagation()}
+                className="max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-2xl border bg-card p-5 shadow-xl"
+            >
+                <div className="mb-4 flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                        <p className="text-lg font-semibold break-words">{r.name}</p>
+
+                        <div className="mt-2 flex flex-wrap items-center gap-2">
+                            <StatusBadge status={r.status} />
+
+                            {r.source === 'manual' && <span className="text-xs text-muted-foreground">Input manual</span>}
+
+                            {r.is_flagged && <span className="text-xs font-medium text-red-600">Ditandai curiga</span>}
+                        </div>
+                    </div>
+
+                    <button
+                        type="button"
+                        onClick={onClose}
+                        aria-label="Tutup"
+                        className={`rounded-full p-1.5 text-muted-foreground transition hover:bg-muted ${focusRing}`}
+                    >
+                        <X className="size-5" />
+                    </button>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                    {(['in', 'out'] as const).map((t) => {
+                        const ada = t === 'in' ? r.has_in : r.has_out;
+                        const jam = hhmm(t === 'in' ? r.time_in : r.time_out);
+
+                        return (
+                            <div key={t}>
+                                <p className="mb-1 text-sm font-medium">
+                                    {t === 'in' ? 'Masuk' : 'Pulang'} · {jam ?? '–'}
+                                </p>
+
+                                {ada ? (
+                                    <img
+                                        src={`/foto/${r.id}/${t}`}
+                                        alt={`Selfie ${t === 'in' ? 'masuk' : 'pulang'}`}
+                                        className="aspect-[3/4] w-full rounded-xl bg-muted object-cover"
+                                    />
+                                ) : (
+                                    <div className="flex aspect-[3/4] w-full items-center justify-center rounded-xl bg-muted text-sm text-muted-foreground">
+                                        {t === 'out' && r.time_in ? 'Belum pulang' : 'Tidak ada foto'}
+                                    </div>
+                                )}
+                            </div>
+                        );
+                    })}
+                </div>
+
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+                    <p className="text-sm text-muted-foreground">
+                        Jarak saat masuk:{' '}
+                        <span className="font-medium text-foreground">
+                            {r.distance_in !== null ? `${Math.round(r.distance_in)} m` : '–'}
+                        </span>
+                    </p>
+
+                    <FlagButton r={r} />
+                </div>
+            </div>
+        </div>
+    );
+}
+
+// ======================================================
 // DASHBOARD
 // ======================================================
 
@@ -406,8 +502,14 @@ export default function AdminDashboard({ date, stats, rows, belum }: Props) {
     const [refreshStatus, setRefreshStatus] = useState<'idle' | 'refreshing' | 'success' | 'error'>('idle');
     const [q, setQ] = useState('');
     const [copied, setCopied] = useState(false);
+    const [viewerId, setViewerId] = useState<number | null>(null);
 
     const refreshingRef = useRef(false);
+
+    // Diambil dari rows terbaru, jadi ikut ter-update saat refresh / tandai curiga
+    const viewer = viewerId !== null ? (rows.find((r) => r.id === viewerId) ?? null) : null;
+
+    const closeViewer = useCallback(() => setViewerId(null), []);
 
     useEffect(() => {
         const t = new Date();
@@ -505,6 +607,7 @@ export default function AdminDashboard({ date, stats, rows, belum }: Props) {
         () => belumSorted.filter((n) => n.toLowerCase().includes(q.toLowerCase())),
         [belumSorted, q],
     );
+
     // --------------------------------------------------
     // PERLU PERHATIAN
     // --------------------------------------------------
@@ -567,7 +670,7 @@ export default function AdminDashboard({ date, stats, rows, belum }: Props) {
     return (
         <SiamLayout title="Dashboard Admin">
             <div className="@container space-y-5">
-             {/* HEADER */}
+                {/* HEADER */}
                 <div className="flex flex-col gap-4 rounded-2xl border bg-card p-5 shadow-sm @3xl:flex-row @3xl:items-center @3xl:justify-between">
                     <div className="min-w-0">
                         <p className="text-sm font-medium text-muted-foreground">Sistem Informasi Absensi Magang</p>
@@ -734,7 +837,7 @@ export default function AdminDashboard({ date, stats, rows, belum }: Props) {
                                         </dl>
 
                                         <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-                                            <PhotoLinks r={r} />
+                                            <PhotoThumbs r={r} onOpen={setViewerId} />
 
                                             <FlagButton r={r} />
                                         </div>
@@ -786,7 +889,7 @@ export default function AdminDashboard({ date, stats, rows, belum }: Props) {
                                             </td>
 
                                             <td className="px-3 py-3">
-                                                <PhotoLinks r={r} />
+                                                <PhotoThumbs r={r} onOpen={setViewerId} />
                                             </td>
 
                                             <td className="py-3 text-right">
@@ -838,7 +941,7 @@ export default function AdminDashboard({ date, stats, rows, belum }: Props) {
                                     ? `Menampilkan ${fmt(belumFiltered.length)} dari ${fmt(belum.length)} yang belum absen`
                                     : `${fmt(belum.length)} dari ${fmt(stats.aktif)} peserta belum absen`
                             }
-                                action={
+                            action={
                                 belum.length > 0 && (
                                     <button
                                         type="button"
@@ -927,6 +1030,8 @@ export default function AdminDashboard({ date, stats, rows, belum }: Props) {
                     </form>
                 </Panel>
             </div>
+
+            {viewer && <PhotoModal r={viewer} onClose={closeViewer} />}
         </SiamLayout>
     );
 }

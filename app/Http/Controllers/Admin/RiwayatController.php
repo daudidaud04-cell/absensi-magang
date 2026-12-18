@@ -63,9 +63,15 @@ class RiwayatController extends Controller
                 'location' => $a->user?->location?->name,
                 'time_in' => $a->time_in ? substr($a->time_in, 0, 5) : null,
                 'time_out' => $a->time_out ? substr($a->time_out, 0, 5) : null,
+                // Hanya boolean, path file internal tidak dikirim ke browser
+                'has_image_in' => (bool) $a->image_in,
+                'has_image_out' => (bool) $a->image_out,
+                'distance_in' => $a->distance_in,
+                'distance_out' => $a->distance_out,
                 'status' => $a->status,
                 'source' => $a->source === 'manual' && ! $a->created_by && ! $a->updated_by ? 'sistem' : $a->source,
                 'logbook' => $a->logbook,
+                'admin_notes' => $a->admin_notes,
                 'is_flagged' => $a->is_flagged,
                 'flag_notes' => $a->flag_notes,
             ]);
