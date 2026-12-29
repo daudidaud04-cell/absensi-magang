@@ -17,6 +17,7 @@
         "laravel/tinker": "^3.0",
         "laravel/wayfinder": "^0.1.14",
         "maatwebsite/excel": "^4.0",
+        "masbug/flysystem-google-drive-ext": "^3.0",
         "spatie/laravel-backup": "^10.3"
     },
     "require-dev": {
@@ -45,6 +46,7 @@
         }
     },
     "scripts": {
+        "pre-autoload-dump": "Google\\Task\\Composer::cleanup",
         "setup": [
             "composer install",
             "@php -r \"file_exists('.env') || copy('.env.example', '.env');\"",
@@ -99,6 +101,9 @@
         ]
     },
     "extra": {
+        "google/apiclient-services": [
+            "Drive"
+        ],
         "laravel": {
             "dont-discover": [],
             "installer": {
