@@ -15,12 +15,25 @@ class DashboardController extends Controller
     {
         $date = today()->toDateString();
 
+        // Populasi "wajib masuk hari ini":
+        // peserta aktif, masa magang berjalan, dan hari ini termasuk jadwal kerjanya
+        // (Senin-Jumat semua, Sabtu hanya kelompok A/B yang giliran masuk).
         $aktif = User::where('role', 'magang')
+            ->where('is_active', 1)
             ->whereDate('start_date', '<=', $date)
             ->whereDate('end_date', '>=', $date)
-            ->get(['id', 'name']);
+            ->get()
+            ->filter(fn (User $u) => $u->isWorkday(today()))
+            ->values();
 
-        $rows = Attendance::with('user:id,name')->whereDate('date', $date)->get();
+        $idAktif = $aktif->pluck('id');
+
+        // Hanya absensi milik peserta yang wajib masuk hari ini
+        $rows = Attendance::with('user:id,name')
+            ->whereDate('date', $date)
+            ->whereIn('user_id', $idAktif)
+            ->get();
+
         $count = fn (array $s) => $rows->whereIn('status', $s)->count();
 
         $hadir = $count(['hadir']);
